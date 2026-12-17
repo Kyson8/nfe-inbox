@@ -1,0 +1,82 @@
+# NF-e Inbox — guia do projeto
+
+Guia versionado deste repositório, para pessoas e agentes de código. Leia antes de mexer no projeto. Se o código e este guia discordarem, alinhe os dois antes de seguir.
+
+## Produto
+
+**NF-e Inbox** transforma XMLs de NF-e (modelo 55) recebidos de fornecedores em notas e itens estruturados no Salesforce, prontos para conferência e aprovação de compras.
+
+- **Público:** empresas que usam o Salesforce para comprar e aprovar despesas indiretas e ainda recebem XML de fornecedor por e-mail.
+- **Ganho:** elimina redigitação e erros de valor, bloqueia nota duplicada e deixa rastro do status e das divergências.
+- **Limite:** não é ERP nem emissor de NF-e. A escrituração fiscal continua no ERP/contador.
+
+## Escopo v1 (MVP)
+
+- Upload de um XML por vez em LWC, em pt-BR.
+- Ler NF-e modelo 55 (`nfeProc` ou `NFe`): fornecedor, número, série, emissão, itens e totais.
+- Criar ou reutilizar o fornecedor (Account) pelo CNPJ.
+- Criar `NfeInvoice__c` e `NfeInvoiceItem__c`; guardar a chave de acesso.
+- Rejeitar chave de acesso inválida e XML de outro tipo com mensagem clara.
+- Não duplicar nota: a chave de acesso é única; reimportar devolve a nota existente.
+- Marcar **Com divergência** se a soma dos `vProd` dos itens não bater com o `ICMSTot/vProd` da nota.
+- Status: Recebida, Em conferência, Aprovada e Com divergência. A importação define Recebida ou Com divergência.
+
+## Fora do escopo (não fazer sem pedido)
+
+- Emitir, cancelar, manifestar ou validar NF-e na SEFAZ; certificado digital.
+- Calcular impostos, fazer SPED, contas a pagar, boleto, PIX ou conciliação contábil.
+- NFS-e, NFC-e, CT-e ou outros documentos.
+- Aprovação com múltiplas alçadas e portal externo; isso vai para uma fase posterior.
+- IA/Agentforce, OCR, integração de e-mail e AppExchange packaging.
+
+## Modelo de dados
+
+| API name | Papel | Campos-chave |
+|---|---|---|
+| `NfeInvoice__c` | Nota de entrada | `AccessKey__c` (44 dígitos, único/External ID), `Supplier__c` (Account), `Number__c`, `Series__c`, `IssueDate__c`, `TotalAmount__c` (vNF), `ProductsTotal__c` (vProd), `Status__c`, `DivergenceReason__c`, `XmlFileName__c` |
+| `NfeInvoiceItem__c` | Item da nota | `Invoice__c` (Master-Detail), `ProductCode__c`, `Description__c`, `Ncm__c`, `Cfop__c`, `Unit__c`, `Quantity__c`, `UnitPrice__c`, `LineTotal__c` |
+| `Account` | Fornecedor | `CNPJ__c` (texto, External ID, só dígitos) |
+
+Rótulos e mensagens em pt-BR; API names em inglês. Ajustes de modelagem são bem-vindos antes do primeiro deploy.
+
+## Regras de implementação
+
+- Usar Apex, LWC e Flow nativos. Sem bibliotecas externas. `with sharing` por padrão.
+- Parser em Apex usando DOM e o namespace `http://www.portalfiscal.inf.br/nfe`. Aceitar `<nfeProc>` e `<NFe>`.
+- Chave de acesso: 44 dígitos; validar o dígito verificador (módulo 11). Se houver `protNFe/infProt/chNFe`, ela tem que bater com `infNFe@Id`.
+- Idempotência pela chave: sem duplicar nota nem criar Account repetida pelo CNPJ.
+- A divergência não descarta a nota: registra o motivo e deixa o status Com divergência. Não há fluxo automático de correção nem aprovação por alçada neste MVP.
+- Nada de callout no parser. Se um dia houver SEFAZ, será outro serviço.
+- Cuidado com heap e CPU do Apex: um XML de NF-e é grande; testar com fixture realista, sem carregar arquivo gigante.
+- LWC simples: upload, resultado do processamento e link para a nota. Sem componente genérico nem framework.
+
+## Critérios de aceite
+
+1. XML fictício válido cria 1 `NfeInvoice__c`, os itens e o fornecedor; aparece o total.
+2. Reimportar o mesmo XML não cria segundo registro.
+3. Chave com DV errado é rejeitada com mensagem em pt-BR.
+4. Soma dos itens diferente do `vProd` da nota fica `Com divergência` com motivo.
+5. XML que não é NF-e modelo 55 é rejeitado sem erro genérico.
+6. Testes Apex dos fluxos acima passam com `sf apex run test`.
+
+## Regras para quem mexe no repositório
+
+- Ler este guia, o README e o `git status` antes de começar.
+- Fazer o menor diff que resolve; não adicionar features fora do escopo sem pedido.
+- Nunca commitar XML real, CNPJ/CPF real, `.sf/`, `.sfdx/`, `.env`, token ou certificado. Fixtures de teste devem ser fictícias.
+- Não misturar metadados de outro projeto na mesma org. A org-alvo precisa estar limpa antes do deploy.
+- Rodar os testes Apex antes de concluir.
+
+## Comandos
+
+```bash
+sf project deploy start --source-dir force-app --target-org <alias>
+sf org assign permset --name Nfe_Inbox_User --target-org <alias>
+sf apex run test --tests NfeInboxTest --result-format human --wait 10 --target-org <alias> --code-coverage
+```
+
+## Status
+
+MVP implementado e implantado na Developer Edition de desenvolvimento. Testes Apex: `NfeInboxTest`
+(10 testes). Próximos passos possíveis: aprovação por alçada, comparação com pedido de compra,
+leitura de NFS-e e envio por e-mail.

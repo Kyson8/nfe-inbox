@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Nota Fiscal Eletrônica (NF-e modelo 55) importada de XML.</description>
+    <enableActivities>false</enableActivities>
+    <enableFeeds>false</enableFeeds>
+    <enableHistory>true</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <label>Nota Fiscal NF-e</label>
+    <nameField>
+        <displayFormat>NF-{00000}</displayFormat>
+        <label>Nota</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Notas Fiscais NF-e</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+</CustomObject>

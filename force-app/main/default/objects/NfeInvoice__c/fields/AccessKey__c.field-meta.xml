@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AccessKey__c</fullName>
+    <caseSensitive>false</caseSensitive>
+    <description>Chave de acesso da NF-e, com 44 dígitos.</description>
+    <externalId>true</externalId>
+    <label>Chave de Acesso</label>
+    <length>44</length>
+    <required>true</required>
+    <type>Text</type>
+    <unique>true</unique>
+</CustomField>

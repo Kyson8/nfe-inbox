@@ -1,0 +1,85 @@
+<template>
+    <div class="slds-p-around_large">
+        <lightning-card title="NF-e Inbox" icon-name="standard:document">
+            <div class="slds-p-around_medium">
+                <p class="slds-text-body_regular slds-m-bottom_medium">
+                    Envie o XML de uma NF-e modelo 55 para criar a nota, os itens e o fornecedor no Salesforce.
+                </p>
+
+                <lightning-input
+                    type="file"
+                    label="Arquivo XML da NF-e"
+                    accept=".xml"
+                    onchange={handleFileChange}
+                    disabled={isSubmitting}
+                ></lightning-input>
+
+                <div class="slds-m-top_medium">
+                    <lightning-button
+                        label={buttonLabel}
+                        variant="brand"
+                        onclick={handleImport}
+                        disabled={isDisabled}
+                    ></lightning-button>
+                </div>
+
+                <template lwc:if={errorMessage}>
+                    <p class="slds-text-color_error slds-m-top_medium" role="alert">{errorMessage}</p>
+                </template>
+
+                <template lwc:if={hasResult}>
+                    <div class="result-box slds-m-top_large slds-p-around_medium">
+                        <div class="result-header">
+                            <p class="slds-text-heading_small">{result.message}</p>
+                            <span class="slds-badge">{result.statusLabel}</span>
+                        </div>
+
+                        <dl class="detail-grid slds-m-top_medium">
+                            <dt>Nota</dt>
+                            <dd>{result.invoiceName}</dd>
+                            <dt>Fornecedor</dt>
+                            <dd>{result.supplierName}</dd>
+                            <dt>Itens</dt>
+                            <dd>{result.itemCount}</dd>
+                            <dt>Valor dos produtos</dt>
+                            <dd>
+                                <lightning-formatted-number
+                                    value={result.productsTotal}
+                                    format-style="currency"
+                                    currency-code="BRL"
+                                ></lightning-formatted-number>
+                            </dd>
+                            <dt>Valor total da NF-e</dt>
+                            <dd>
+                                <lightning-formatted-number
+                                    value={result.totalAmount}
+                                    format-style="currency"
+                                    currency-code="BRL"
+                                ></lightning-formatted-number>
+                            </dd>
+                        </dl>
+
+                        <template lwc:if={hasDivergence}>
+                            <p class="slds-text-color_error slds-m-top_medium">
+                                <strong>Divergência:</strong> {result.divergenceReason}
+                            </p>
+                        </template>
+
+                        <div class="slds-m-top_medium">
+                            <lightning-button
+                                label="Abrir nota"
+                                variant="neutral"
+                                onclick={openInvoice}
+                            ></lightning-button>
+                            <lightning-button
+                                label="Importar outro XML"
+                                variant="base"
+                                onclick={resetForm}
+                            ></lightning-button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </lightning-card>
+    </div>
+</template>
