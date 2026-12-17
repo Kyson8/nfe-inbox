@@ -340,6 +340,29 @@ private class NfeReviewTest {
     }
 
     @IsTest
+    static void newInvoiceCannotStartApproved() {
+        Account supplier = new Account(
+            Name = 'Fornecedor Teste',
+            CNPJ__c = '98765432000199'
+        );
+        insert supplier;
+        NfeInvoice__c invoice = new NfeInvoice__c(
+            AccessKey__c = '35261212345678000195550010000009991111122222',
+            Supplier__c = supplier.Id,
+            Status__c = 'Approved',
+            TotalAmount__c = 60
+        );
+
+        Boolean thrown = false;
+        try {
+            insert invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Insert direto com status Aprovada deve ser bloqueado.');
+    }
+
+    @IsTest
     static void directEditCannotApproveWithDivergence() {
         Id invoiceId = importValidInvoice();
         NfeInvoiceReviewService.startReview(invoiceId);

@@ -3,6 +3,6 @@
     <fullName>Review_Starts_From_Received</fullName>
     <active>true</active>
     <description>Uma NF-e só pode entrar Em conferência partindo de Recebida.</description>
-    <errorConditionFormula>AND(ISCHANGED(Status__c), ISPICKVAL(Status__c, "UnderReview"), NOT(ISPICKVAL(PRIORVALUE(Status__c), "Received")))</errorConditionFormula>
+    <errorConditionFormula>AND(OR(ISNEW(), ISCHANGED(Status__c)), ISPICKVAL(Status__c, "UnderReview"), NOT(ISPICKVAL(PRIORVALUE(Status__c), "Received")))</errorConditionFormula>
     <errorMessage>Só é possível iniciar a conferência de uma NF-e com status Recebida.</errorMessage>
 </ValidationRule>

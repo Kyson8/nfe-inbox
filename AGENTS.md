@@ -89,7 +89,7 @@ sf apex run test --tests NfeInboxTest --tests NfeReviewTest --result-format huma
 ## Status
 
 Implementado e implantado na Developer Edition de desenvolvimento. Testes Apex: `NfeInboxTest` e
-`NfeReviewTest` (26 testes, 91% de cobertura na última execução). A aprovação por alçada usa custom
+`NfeReviewTest` (27 testes, 91% de cobertura na última execução). A aprovação por alçada usa custom
 permission; o Email Service precisa ser criado no Setup para o handler de e-mail receber mensagens.
 Os testes incluem um usuário padrão com `Nfe_Inbox_User`; as classes estão em API 68, que aplica
 user mode por padrão. O permission set não dá exclusão aos objetos do fluxo.
