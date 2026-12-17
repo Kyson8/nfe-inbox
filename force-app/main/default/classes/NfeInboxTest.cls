@@ -65,6 +65,13 @@ private class NfeInboxTest {
 
     @IsTest
     static void importsValidInvoiceAndIsIdempotent() {
+        NfeImportResult preview = NfeInvoiceService.previewXml(validXml());
+        System.assertEquals(false, preview.duplicate);
+        System.assertEquals(2, preview.items.size());
+        System.assertEquals(60.00, preview.itemsTotal);
+        System.assertEquals(0.00, preview.differenceAmount);
+        System.assertEquals(0, [SELECT COUNT() FROM NfeInvoice__c]);
+
         NfeImportResult first = NfeInvoiceService.importXml(validXml(), 'nfe-exemplo.xml');
 
         System.assertEquals(false, first.duplicate);
@@ -77,6 +84,10 @@ private class NfeInboxTest {
         System.assertNotEquals(null, first.invoiceId);
         System.assertEquals('nfe-exemplo.xml', first.fileName);
         System.assertEquals(KEY_A, first.accessKey);
+        System.assertEquals(2, first.items.size());
+        System.assertEquals(60.00, first.itemsTotal);
+        System.assertEquals(0.00, first.differenceAmount);
+        System.assertEquals('Papel A4', first.items[0].description);
 
         NfeInvoice__c invoice = [
             SELECT
@@ -134,6 +145,23 @@ private class NfeInboxTest {
         System.assertEquals(10.00, lines[1].LineTotal__c);
         System.assertEquals(1, [SELECT COUNT() FROM Account]);
 
+        List<ContentVersion> versions = [
+            SELECT Id, Title, ContentDocumentId
+            FROM ContentVersion
+            WHERE Title = 'nfe-exemplo.xml'
+        ];
+        System.assertEquals(1, versions.size());
+        System.assertEquals(
+            1,
+            [
+                SELECT COUNT()
+                FROM ContentDocumentLink
+                WHERE
+                    LinkedEntityId = :first.invoiceId
+                    AND ContentDocumentId = :versions[0].ContentDocumentId
+            ]
+        );
+
         NfeImportResult duplicate = NfeInvoiceService.importXml(validXml(), 'outra-vez.xml');
         System.assertEquals(true, duplicate.duplicate);
         System.assertEquals(first.invoiceId, duplicate.invoiceId);
@@ -145,6 +173,12 @@ private class NfeInboxTest {
         System.assertEquals(1, [SELECT COUNT() FROM NfeInvoice__c]);
         System.assertEquals(2, [SELECT COUNT() FROM NfeInvoiceItem__c]);
         System.assertEquals(1, [SELECT COUNT() FROM Account]);
+        System.assertEquals(1, [SELECT COUNT() FROM ContentVersion WHERE Title = 'nfe-exemplo.xml']);
+
+        NfeImportResult previewAgain = NfeInvoiceService.previewXml(validXml());
+        System.assertEquals(true, previewAgain.duplicate);
+        System.assertEquals(first.invoiceId, previewAgain.invoiceId);
+        System.assertEquals(first.invoiceName, previewAgain.invoiceName);
     }
 
     @IsTest
@@ -156,6 +190,8 @@ private class NfeInboxTest {
         System.assertEquals('Com divergência', result.statusLabel);
         System.assert(result.divergenceReason.contains('difere'));
         System.assert(result.message.contains('divergência'));
+        System.assertEquals(62.00, result.itemsTotal);
+        System.assertEquals(2.00, result.differenceAmount);
 
         NfeInvoice__c invoice = [
             SELECT Status__c, DivergenceReason__c

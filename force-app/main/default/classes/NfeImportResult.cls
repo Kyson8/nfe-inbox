@@ -25,4 +25,20 @@ public class NfeImportResult {
     public String fileName { get; set; }
     @AuraEnabled
     public String accessKey { get; set; }
+    @AuraEnabled
+    public String invoiceNumber { get; set; }
+    @AuraEnabled
+    public String series { get; set; }
+    @AuraEnabled
+    public Date issueDate { get; set; }
+    @AuraEnabled
+    public List<NfeImportItem> items { get; set; }
+    @AuraEnabled
+    public Decimal itemsTotal { get; set; }
+    @AuraEnabled
+    public Decimal differenceAmount { get; set; }
+    @AuraEnabled
+    public String createdByName { get; set; }
+    @AuraEnabled
+    public Datetime createdDate { get; set; }
 }

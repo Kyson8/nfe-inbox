@@ -1,0 +1,90 @@
+<template>
+    <div class="slds-p-around_large">
+        <lightning-card title="Painel NF-e" icon-name="standard:report">
+            <div class="slds-p-around_medium">
+                <template lwc:if={data}>
+                    <div class="tiles">
+                        <div class="tile">
+                            <p class="tile-label">Notas importadas</p>
+                            <p class="tile-value">{data.totalCount}</p>
+                        </div>
+                        <div class="tile">
+                            <p class="tile-label">Valor total</p>
+                            <p class="tile-value">
+                                <lightning-formatted-number
+                                    value={data.totalAmount}
+                                    format-style="currency"
+                                    currency-code="BRL"
+                                ></lightning-formatted-number>
+                            </p>
+                        </div>
+                        <div class="tile">
+                            <p class="tile-label">Aguardando conferência</p>
+                            <p class="tile-value">{data.pendingCount}</p>
+                            <p class="tile-extra">
+                                <lightning-formatted-number
+                                    value={data.pendingAmount}
+                                    format-style="currency"
+                                    currency-code="BRL"
+                                ></lightning-formatted-number>
+                            </p>
+                        </div>
+                        <div class="tile tile-warning">
+                            <p class="tile-label">Com divergência</p>
+                            <p class="tile-value">{data.divergentCount}</p>
+                        </div>
+                        <div class="tile tile-success">
+                            <p class="tile-label">Aprovadas</p>
+                            <p class="tile-value">{data.approvedCount}</p>
+                        </div>
+                        <div class="tile">
+                            <p class="tile-label">Rejeitadas</p>
+                            <p class="tile-value">{data.rejectedCount}</p>
+                        </div>
+                        <div class="tile">
+                            <p class="tile-label">Tempo médio de aprovação</p>
+                            <p class="tile-value">{averageApprovalLabel}</p>
+                        </div>
+                    </div>
+
+                    <div class="lists slds-m-top_large">
+                        <div class="list-card">
+                            <p class="slds-text-heading_small">Top fornecedores por valor</p>
+                            <template lwc:if={hasSuppliers}>
+                                <ul class="simple-list">
+                                    <template for:each={supplierRows} for:item="row">
+                                        <li key={row.key}>{row.text}</li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>
+                                <p class="muted">Nenhuma nota importada ainda.</p>
+                            </template>
+                        </div>
+                        <div class="list-card">
+                            <p class="slds-text-heading_small">Últimas divergências</p>
+                            <template lwc:if={hasDivergences}>
+                                <ul class="simple-list">
+                                    <template for:each={divergenceRows} for:item="row">
+                                        <li key={row.key}>{row.text}</li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>
+                                <p class="muted">Nenhuma nota divergente.</p>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <template lwc:if={errorMessage}>
+                        <p class="slds-text-color_error" role="alert">{errorMessage}</p>
+                    </template>
+                    <template lwc:else>
+                        <p class="muted">Carregando indicadores...</p>
+                    </template>
+                </template>
+            </div>
+        </lightning-card>
+    </div>
+</template>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Pedido de compra usado para conferir a NF-e do fornecedor.</description>
+    <enableActivities>false</enableActivities>
+    <enableFeeds>false</enableFeeds>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <label>Pedido de Compra</label>
+    <nameField>
+        <displayFormat>PC-{00000}</displayFormat>
+        <label>Pedido</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Pedidos de Compra</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+</CustomObject>

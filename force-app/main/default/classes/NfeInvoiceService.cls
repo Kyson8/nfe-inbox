@@ -1,29 +1,37 @@
 public with sharing class NfeInvoiceService {
+    public static NfeImportResult previewXml(String xmlContent) {
+        NfeXmlParser.ParsedInvoice parsed = NfeXmlParser.parse(xmlContent);
+        NfeImportResult result = baseResult(parsed, null);
+        NfeInvoice__c existing = findExisting(parsed.accessKey);
+        if (existing != null) {
+            applyExisting(result, existing);
+            result.duplicate = true;
+            result.message = 'Esta NF-e já foi importada como ' + existing.Name + '.';
+        } else {
+            result.message = 'NF-e pronta para importar.';
+        }
+        return result;
+    }
+
     public static NfeImportResult importXml(String xmlContent, String fileName) {
         NfeXmlParser.ParsedInvoice parsed = NfeXmlParser.parse(xmlContent);
 
         NfeInvoice__c existing = findExisting(parsed.accessKey);
         if (existing != null) {
-            NfeImportResult duplicateResult = buildResult(existing, countItems(existing.Id), true);
-            duplicateResult.message =
+            NfeImportResult result = baseResult(parsed, fileName);
+            applyExisting(result, existing);
+            result.duplicate = true;
+            result.message =
                 'Esta NF-e já foi importada como ' +
                 existing.Name +
                 '. Nenhum novo registro foi criado.';
-            duplicateResult.fileName = fileName;
-            duplicateResult.accessKey = parsed.accessKey;
-            return duplicateResult;
+            return result;
         }
 
         Account supplier = findOrCreateSupplier(parsed);
-        Decimal itemsSum = 0;
-        for (NfeXmlParser.ParsedItem parsedItem : parsed.items) {
-            itemsSum += parsedItem.lineTotal;
-        }
+        Decimal itemsSum = sumItems(parsed);
         Decimal difference = itemsSum - parsed.productsTotal;
-        if (difference < 0) {
-            difference = -difference;
-        }
-        Boolean isDivergent = difference > 0.01;
+        Boolean isDivergent = absolute(difference) > 0.01;
 
         NfeInvoice__c invoice = new NfeInvoice__c();
         invoice.AccessKey__c = parsed.accessKey;
@@ -34,9 +42,7 @@ public with sharing class NfeInvoiceService {
         invoice.IssueDate__c = parsed.issueDate;
         invoice.TotalAmount__c = parsed.totalAmount;
         invoice.ProductsTotal__c = parsed.productsTotal;
-        invoice.XmlFileName__c = String.isBlank(fileName)
-            ? null
-            : fileName.substring(0, Math.min(255, fileName.length()));
+        invoice.XmlFileName__c = normalizedFileName(fileName);
         invoice.Status__c = 'Received';
         if (isDivergent) {
             invoice.Status__c = 'WithDivergence';
@@ -72,26 +78,94 @@ public with sharing class NfeInvoiceService {
         }
         insert lineItems;
 
+        attachOriginalXml(invoice.Id, fileName, xmlContent);
+
         NfeInvoice__c saved = [
             SELECT
                 Id,
                 Name,
                 Status__c,
-                TotalAmount__c,
-                ProductsTotal__c,
                 DivergenceReason__c,
-                Supplier__r.Name
+                CreatedDate,
+                CreatedBy.Name
             FROM NfeInvoice__c
             WHERE Id = :invoice.Id
             LIMIT 1
         ];
-        NfeImportResult result = buildResult(saved, lineItems.size(), false);
+
+        NfeImportResult result = baseResult(parsed, fileName);
+        applyExisting(result, saved);
+        result.duplicate = false;
         result.message = isDivergent
             ? 'NF-e importada com divergência entre a soma dos itens e o valor dos produtos da nota.'
             : 'NF-e importada com sucesso.';
-        result.fileName = fileName;
-        result.accessKey = parsed.accessKey;
         return result;
+    }
+
+    private static Decimal sumItems(NfeXmlParser.ParsedInvoice parsed) {
+        Decimal total = 0;
+        for (NfeXmlParser.ParsedItem parsedItem : parsed.items) {
+            if (parsedItem.lineTotal != null) {
+                total += parsedItem.lineTotal;
+            }
+        }
+        return total;
+    }
+
+    private static Decimal absolute(Decimal value) {
+        return value < 0 ? -value : value;
+    }
+
+    private static NfeImportResult baseResult(
+        NfeXmlParser.ParsedInvoice parsed,
+        String fileName
+    ) {
+        NfeImportResult result = new NfeImportResult();
+        result.accessKey = parsed.accessKey;
+        result.invoiceNumber = parsed.invoiceNumber;
+        result.series = parsed.series;
+        result.issueDate = parsed.issueDate;
+        result.supplierName = parsed.supplierName;
+        result.totalAmount = parsed.totalAmount;
+        result.productsTotal = parsed.productsTotal;
+        result.fileName = fileName;
+
+        List<NfeImportItem> viewItems = new List<NfeImportItem>();
+        Decimal itemsSum = 0;
+        Integer position = 0;
+        for (NfeXmlParser.ParsedItem parsedItem : parsed.items) {
+            position++;
+            NfeImportItem item = new NfeImportItem();
+            item.key = String.valueOf(position);
+            item.productCode = parsedItem.productCode;
+            item.description = parsedItem.description;
+            item.ncm = parsedItem.ncm;
+            item.cfop = parsedItem.cfop;
+            item.unit = parsedItem.unit;
+            item.quantity = parsedItem.quantity;
+            item.unitPrice = parsedItem.unitPrice;
+            item.lineTotal = parsedItem.lineTotal;
+            viewItems.add(item);
+            if (parsedItem.lineTotal != null) {
+                itemsSum += parsedItem.lineTotal;
+            }
+        }
+        result.items = viewItems;
+        result.itemCount = viewItems.size();
+        result.itemsTotal = itemsSum;
+        result.differenceAmount = itemsSum - parsed.productsTotal;
+        result.duplicate = false;
+        return result;
+    }
+
+    private static void applyExisting(NfeImportResult result, NfeInvoice__c invoice) {
+        result.invoiceId = invoice.Id;
+        result.invoiceName = invoice.Name;
+        result.status = invoice.Status__c;
+        result.statusLabel = statusLabel(invoice.Status__c);
+        result.divergenceReason = invoice.DivergenceReason__c;
+        result.createdDate = invoice.CreatedDate;
+        result.createdByName = invoice.CreatedBy == null ? null : invoice.CreatedBy.Name;
     }
 
     private static NfeInvoice__c findExisting(String accessKey) {
@@ -100,10 +174,9 @@ public with sharing class NfeInvoiceService {
                 Id,
                 Name,
                 Status__c,
-                TotalAmount__c,
-                ProductsTotal__c,
                 DivergenceReason__c,
-                Supplier__r.Name
+                CreatedDate,
+                CreatedBy.Name
             FROM NfeInvoice__c
             WHERE AccessKey__c = :accessKey
             LIMIT 1
@@ -129,30 +202,35 @@ public with sharing class NfeInvoiceService {
         return supplier;
     }
 
-    private static Integer countItems(Id invoiceId) {
-        return [SELECT COUNT() FROM NfeInvoiceItem__c WHERE Invoice__c = :invoiceId];
+    private static String normalizedFileName(String fileName) {
+        String value = String.isBlank(fileName) ? 'nf-e.xml' : fileName.trim();
+        return value.length() > 255 ? value.substring(0, 255) : value;
     }
 
-    private static NfeImportResult buildResult(
-        NfeInvoice__c invoice,
-        Integer itemCount,
-        Boolean duplicate
-    ) {
-        NfeImportResult result = new NfeImportResult();
-        result.invoiceId = invoice.Id;
-        result.invoiceName = invoice.Name;
-        result.supplierName = invoice.Supplier__r == null ? null : invoice.Supplier__r.Name;
-        result.status = invoice.Status__c;
-        result.statusLabel = statusLabel(invoice.Status__c);
-        result.totalAmount = invoice.TotalAmount__c;
-        result.productsTotal = invoice.ProductsTotal__c;
-        result.itemCount = itemCount;
-        result.duplicate = duplicate;
-        result.divergenceReason = invoice.DivergenceReason__c;
-        return result;
+    private static void attachOriginalXml(Id invoiceId, String fileName, String xmlContent) {
+        String safeName = normalizedFileName(fileName);
+        ContentVersion version = new ContentVersion();
+        version.Title = safeName;
+        version.PathOnClient = safeName;
+        version.VersionData = Blob.valueOf(xmlContent);
+        version.Description = 'XML original importado pelo NF-e Inbox';
+        insert version;
+
+        version = [
+            SELECT ContentDocumentId
+            FROM ContentVersion
+            WHERE Id = :version.Id
+            LIMIT 1
+        ];
+        ContentDocumentLink link = new ContentDocumentLink();
+        link.LinkedEntityId = invoiceId;
+        link.ContentDocumentId = version.ContentDocumentId;
+        link.ShareType = 'V';
+        link.Visibility = 'AllUsers';
+        insert link;
     }
 
-    private static String statusLabel(String status) {
+    public static String statusLabel(String status) {
         if (status == 'Received') {
             return 'Recebida';
         }
@@ -164,6 +242,9 @@ public with sharing class NfeInvoiceService {
         }
         if (status == 'WithDivergence') {
             return 'Com divergência';
+        }
+        if (status == 'Rejected') {
+            return 'Rejeitada';
         }
         return status;
     }

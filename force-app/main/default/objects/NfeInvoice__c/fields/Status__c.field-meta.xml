@@ -28,6 +28,11 @@
                 <default>false</default>
                 <label>Com divergência</label>
             </value>
+            <value>
+                <fullName>Rejected</fullName>
+                <default>false</default>
+                <label>Rejeitada</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

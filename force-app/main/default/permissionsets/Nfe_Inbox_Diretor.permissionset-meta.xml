@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Concede a aprovação de NF-e acima de R$ 5.000,00. Use junto com Nfe_Inbox_User.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>NF-e Inbox Diretoria</label>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>Nfe_Inbox_Diretoria</name>
+    </customPermissions>
+</PermissionSet>

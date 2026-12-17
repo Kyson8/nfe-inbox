@@ -1,0 +1,230 @@
+<template>
+    <div class="slds-p-around_medium">
+        <template lwc:if={isLoading}>
+            <p class="muted">Carregando...</p>
+        </template>
+        <template lwc:else>
+            <template lwc:if={hasReview}>
+                <article class="slds-card review-card">
+                    <div class="slds-card__header header-row">
+                        <header class="slds-media slds-media_center">
+                            <div class="slds-media__figure">
+                                <lightning-icon icon-name="standard:document" size="small"></lightning-icon>
+                            </div>
+                            <div class="slds-media__body">
+                                <h2 class="slds-card__header-title">
+                                    <span class="slds-text-heading_small">{review.invoiceName}</span>
+                                </h2>
+                                <p class="slds-text-body_small">
+                                    {review.supplierName} · NF-e {review.invoiceNumber}/{review.series}
+                                </p>
+                            </div>
+                        </header>
+                        <span class={statusBadgeClass}>{review.statusLabel}</span>
+                    </div>
+
+                    <div class="slds-card__body slds-card__body_inner">
+                        <dl class="detail-grid">
+                            <dt>Valor total da NF-e</dt>
+                            <dd>
+                                <lightning-formatted-number
+                                    value={review.totalAmount}
+                                    format-style="currency"
+                                    currency-code="BRL"
+                                ></lightning-formatted-number>
+                            </dd>
+                            <dt>Valor dos produtos (vProd)</dt>
+                            <dd>
+                                <lightning-formatted-number
+                                    value={review.productsTotal}
+                                    format-style="currency"
+                                    currency-code="BRL"
+                                ></lightning-formatted-number>
+                            </dd>
+                            <dt>Soma dos itens</dt>
+                            <dd>
+                                <lightning-formatted-number
+                                    value={review.itemsTotal}
+                                    format-style="currency"
+                                    currency-code="BRL"
+                                ></lightning-formatted-number>
+                            </dd>
+                            <dt>Alçada</dt>
+                            <dd>{review.approvalLevel}</dd>
+                            <template lwc:if={review.issueDate}>
+                                <dt>Emissão</dt>
+                                <dd>{review.issueDate}</dd>
+                            </template>
+                            <template lwc:if={review.fileName}>
+                                <dt>Arquivo XML</dt>
+                                <dd class="break-word">{review.fileName}</dd>
+                            </template>
+                        </dl>
+
+                        <template lwc:if={review.divergenceReason}>
+                            <div class="notice notice-warning slds-m-top_medium">
+                                <strong>Divergência de valores:</strong> {review.divergenceReason}
+                            </div>
+                        </template>
+
+                        <template lwc:if={review.rejectionReason}>
+                            <div class="notice notice-error slds-m-top_medium">
+                                <strong>Motivo da rejeição:</strong> {review.rejectionReason}
+                            </div>
+                        </template>
+
+                        <template lwc:if={review.approvedAt}>
+                            <div class="notice notice-success slds-m-top_medium">
+                                Aprovada por {review.approvedByName} em
+                                <lightning-formatted-date-time
+                                    value={review.approvedAt}
+                                ></lightning-formatted-date-time>
+                            </div>
+                        </template>
+
+                        <p class="slds-text-heading_small slds-m-top_large">Itens da nota</p>
+                        <div class="table-wrap">
+                            <table class="slds-table slds-table_cell-buffer slds-table_bordered items-table">
+                                <thead>
+                                    <tr class="slds-text-title_caps">
+                                        <th scope="col">Descrição</th>
+                                        <th scope="col">Código</th>
+                                        <th scope="col" class="number-col">Qtd.</th>
+                                        <th scope="col" class="number-col">Unitário</th>
+                                        <th scope="col" class="number-col">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={review.items} for:item="item">
+                                        <tr key={item.key}>
+                                            <td>{item.description}</td>
+                                            <td>{item.productCode}</td>
+                                            <td class="number-col">{item.quantity}</td>
+                                            <td class="number-col">
+                                                <lightning-formatted-number
+                                                    value={item.unitPrice}
+                                                    format-style="currency"
+                                                    currency-code="BRL"
+                                                ></lightning-formatted-number>
+                                            </td>
+                                            <td class="number-col">
+                                                <lightning-formatted-number
+                                                    value={item.lineTotal}
+                                                    format-style="currency"
+                                                    currency-code="BRL"
+                                                ></lightning-formatted-number>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="actions slds-m-top_medium">
+                            <template lwc:if={review.canStartReview}>
+                                <lightning-button
+                                    label="Iniciar conferência"
+                                    variant="brand"
+                                    onclick={handleStartReview}
+                                    disabled={isBusy}
+                                ></lightning-button>
+                            </template>
+                            <template lwc:if={review.canApprove}>
+                                <lightning-button
+                                    label="Aprovar"
+                                    variant="brand"
+                                    onclick={handleApprove}
+                                    disabled={isBusy}
+                                ></lightning-button>
+                            </template>
+                            <template lwc:if={review.canReject}>
+                                <lightning-button
+                                    label="Rejeitar"
+                                    variant="destructive-neutral"
+                                    onclick={handleRejectClick}
+                                    disabled={isBusy}
+                                ></lightning-button>
+                            </template>
+                        </div>
+
+                        <template lwc:if={isBusy}>
+                            <p class="muted slds-m-top_small">Processando...</p>
+                        </template>
+
+                        <template lwc:if={review.approvalMessage}>
+                            <p class="slds-text-color_error slds-m-top_small" role="alert">
+                                {review.approvalMessage}
+                            </p>
+                        </template>
+
+                        <template lwc:if={showRejectForm}>
+                            <div class="reject-box slds-m-top_medium slds-p-around_medium">
+                                <lightning-textarea
+                                    label="Motivo da rejeição"
+                                    value={rejectReason}
+                                    onchange={handleRejectReasonChange}
+                                    disabled={isBusy}
+                                    required
+                                ></lightning-textarea>
+                                <div class="slds-m-top_small">
+                                    <lightning-button
+                                        label="Confirmar rejeição"
+                                        variant="destructive"
+                                        onclick={handleConfirmReject}
+                                        disabled={isBusy}
+                                    ></lightning-button>
+                                    <lightning-button
+                                        label="Cancelar"
+                                        variant="neutral"
+                                        onclick={handleCancelReject}
+                                        disabled={isBusy}
+                                    ></lightning-button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template lwc:if={errorMessage}>
+                            <p class="slds-text-color_error slds-m-top_medium" role="alert">
+                                {errorMessage}
+                            </p>
+                        </template>
+
+                        <div class="po-section slds-m-top_large slds-p-top_medium">
+                            <p class="slds-text-heading_small">Conferência com pedido de compra</p>
+                            <template lwc:if={hasOrderOptions}>
+                                <div class="po-controls slds-m-top_small">
+                                    <lightning-combobox
+                                        label="Pedido de compra"
+                                        options={review.purchaseOrderOptions}
+                                        value={selectedPurchaseOrderId}
+                                        onchange={handleOrderChange}
+                                        placeholder="Selecione um pedido..."
+                                        disabled={isBusy}
+                                    ></lightning-combobox>
+                                    <lightning-button
+                                        label="Vincular e conferir"
+                                        variant="neutral"
+                                        onclick={handleLinkOrder}
+                                        disabled={linkOrderDisabled}
+                                    ></lightning-button>
+                                </div>
+                            </template>
+                            <template lwc:else>
+                                <p class="muted slds-m-top_small">
+                                    Nenhum pedido de compra cadastrado para este fornecedor.
+                                </p>
+                            </template>
+                            <template lwc:if={review.purchaseOrderCheck}>
+                                <div class={purchaseOrderCheckClass}>{review.purchaseOrderCheck}</div>
+                            </template>
+                        </div>
+                    </div>
+                </article>
+            </template>
+            <template lwc:else>
+                <p class="slds-text-color_error" role="alert">{errorMessage}</p>
+                <lightning-button label="Tentar novamente" onclick={loadReview}></lightning-button>
+            </template>
+        </template>
+    </div>
+</template>

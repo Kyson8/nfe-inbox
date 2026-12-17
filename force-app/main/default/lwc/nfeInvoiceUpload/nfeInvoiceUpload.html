@@ -3,93 +3,293 @@
         <lightning-card title="NF-e Inbox" icon-name="standard:document">
             <div class="slds-p-around_medium">
                 <p class="slds-text-body_regular slds-m-bottom_medium">
-                    Envie o XML de uma NF-e modelo 55 para criar a nota, os itens e o fornecedor no Salesforce.
+                    Envie um ou vários XMLs de NF-e modelo 55 para criar as notas, os itens e os fornecedores no Salesforce.
                 </p>
 
                 <lightning-input
                     type="file"
                     label="Arquivo XML da NF-e"
                     accept=".xml"
+                    multiple
                     data-id="fileInput"
                     onchange={handleFileChange}
                     disabled={isSubmitting}
                 ></lightning-input>
 
-                <template lwc:if={hasSelectedFile}>
-                    <p class="selected-file slds-m-top_small">
-                        Arquivo selecionado: <strong>{fileName}</strong> ({fileSizeLabel})
-                    </p>
+                <template lwc:if={hasSelectedFiles}>
+                    <template lwc:if={isSingleFile}>
+                        <p class="selected-file slds-m-top_small">
+                            Arquivo selecionado: <strong>{fileName}</strong> ({fileSizeLabel})
+                        </p>
+                    </template>
+                    <template lwc:else>
+                        <div class="selected-file slds-m-top_small">
+                            <p class="slds-text-body_small">
+                                <strong>{selectedFiles.length} arquivos selecionados</strong> — máximo de 750 KB por XML
+                            </p>
+                            <ul class="file-list slds-m-top_x-small">
+                                <template for:each={fileItems} for:item="file">
+                                    <li key={file.key}>
+                                        {file.name} <span class="muted">({file.sizeLabel})</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
                 </template>
 
-                <div class="slds-m-top_medium">
-                    <lightning-button
-                        label={buttonLabel}
-                        variant="brand"
-                        onclick={handleImport}
-                        disabled={isDisabled}
-                    ></lightning-button>
-                </div>
+                <template lwc:if={isPreviewing}>
+                    <p class="status-text slds-m-top_small">Analisando XML...</p>
+                </template>
 
                 <template lwc:if={errorMessage}>
                     <p class="slds-text-color_error slds-m-top_medium" role="alert">{errorMessage}</p>
                 </template>
 
-                <template lwc:if={hasResult}>
-                    <div class="result-box slds-m-top_large slds-p-around_medium">
-                        <div class="result-header">
-                            <p class="slds-text-heading_small">{result.message}</p>
-                            <span class="slds-badge">{result.statusLabel}</span>
-                        </div>
-
-                        <dl class="detail-grid slds-m-top_medium">
-                            <dt>Nota</dt>
-                            <dd>{result.invoiceName}</dd>
-                            <dt>Fornecedor</dt>
-                            <dd>{result.supplierName}</dd>
-                            <dt>Arquivo</dt>
-                            <dd class="break-word">{result.fileName}</dd>
-                            <dt>Chave de acesso</dt>
-                            <dd class="access-key">{result.accessKey}</dd>
-                            <dt>Itens</dt>
-                            <dd>{result.itemCount}</dd>
-                            <dt>Valor dos produtos</dt>
-                            <dd>
-                                <lightning-formatted-number
-                                    value={result.productsTotal}
-                                    format-style="currency"
-                                    currency-code="BRL"
-                                ></lightning-formatted-number>
-                            </dd>
-                            <dt>Valor total da NF-e</dt>
-                            <dd>
-                                <lightning-formatted-number
-                                    value={result.totalAmount}
-                                    format-style="currency"
-                                    currency-code="BRL"
-                                ></lightning-formatted-number>
-                            </dd>
-                        </dl>
-
-                        <template lwc:if={hasDivergence}>
-                            <p class="slds-text-color_error slds-m-top_medium">
-                                <strong>Divergência:</strong> {result.divergenceReason}
+                <template lwc:if={showPreview}>
+                    <div class="preview-box slds-m-top_medium slds-p-around_medium">
+                        <template lwc:if={preview.duplicate}>
+                            <p class="slds-text-heading_small">Esta NF-e já está no Salesforce</p>
+                            <p class="slds-m-top_x-small">{preview.message}</p>
+                            <div class="slds-m-top_small">
+                                <lightning-button
+                                    label="Abrir nota existente"
+                                    onclick={openPreviewInvoice}
+                                ></lightning-button>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <p class="slds-text-heading_small">Prévia da NF-e</p>
+                            <dl class="detail-grid slds-m-top_small">
+                                <dt>Fornecedor</dt>
+                                <dd>{preview.supplierName}</dd>
+                                <dt>Número / série</dt>
+                                <dd>{preview.invoiceNumber} / {preview.series}</dd>
+                                <dt>Emissão</dt>
+                                <dd>{preview.issueDate}</dd>
+                                <dt>Itens</dt>
+                                <dd>{preview.itemCount}</dd>
+                                <dt>Valor dos produtos</dt>
+                                <dd>
+                                    <lightning-formatted-number
+                                        value={preview.productsTotal}
+                                        format-style="currency"
+                                        currency-code="BRL"
+                                    ></lightning-formatted-number>
+                                </dd>
+                                <dt>Valor total da NF-e</dt>
+                                <dd>
+                                    <lightning-formatted-number
+                                        value={preview.totalAmount}
+                                        format-style="currency"
+                                        currency-code="BRL"
+                                    ></lightning-formatted-number>
+                                </dd>
+                            </dl>
+                            <p class="slds-text-body_small muted slds-m-top_small">
+                                Nenhum registro foi criado ainda. Confira os dados e clique em Importar NF-e.
                             </p>
                         </template>
-
-                        <div class="slds-m-top_medium">
-                            <lightning-button
-                                label="Abrir nota"
-                                variant="neutral"
-                                onclick={openInvoice}
-                            ></lightning-button>
-                            <lightning-button
-                                label="Importar outro XML"
-                                variant="base"
-                                onclick={resetForm}
-                            ></lightning-button>
-                        </div>
                     </div>
                 </template>
+
+                <div class="slds-m-top_medium" lwc:if={showImportArea}>
+                    <lightning-button
+                        label={buttonLabel}
+                        variant="brand"
+                        onclick={handleImport}
+                        disabled={isUploadDisabled}
+                    ></lightning-button>
+                </div>
+
+                <template lwc:if={isSubmitting}>
+                    <p class="status-text slds-m-top_small">{progressText}</p>
+                </template>
+
+                <div aria-live="polite">
+                    <template lwc:if={hasSingleResult}>
+                        <div class="result-box slds-m-top_large slds-p-around_medium">
+                            <div class="result-header">
+                                <p class="slds-text-heading_small result-heading" tabindex="-1">
+                                    {singleResult.message}
+                                </p>
+                                <span class={singleBadgeClass}>{singleBadgeLabel}</span>
+                            </div>
+
+                            <dl class="detail-grid slds-m-top_medium">
+                                <dt>Nota</dt>
+                                <dd>{singleResult.invoiceName}</dd>
+                                <dt>Status</dt>
+                                <dd>{singleResult.statusLabel}</dd>
+                                <dt>Fornecedor</dt>
+                                <dd>{singleResult.supplierName}</dd>
+                                <dt>Arquivo</dt>
+                                <dd class="break-word">{singleResult.fileName}</dd>
+                                <dt>Chave de acesso</dt>
+                                <dd class="access-key">{singleResult.accessKey}</dd>
+                                <dt>Itens</dt>
+                                <dd>{singleResult.itemCount}</dd>
+                                <dt>Valor dos produtos</dt>
+                                <dd>
+                                    <lightning-formatted-number
+                                        value={singleResult.productsTotal}
+                                        format-style="currency"
+                                        currency-code="BRL"
+                                    ></lightning-formatted-number>
+                                </dd>
+                                <dt>Valor total da NF-e</dt>
+                                <dd>
+                                    <lightning-formatted-number
+                                        value={singleResult.totalAmount}
+                                        format-style="currency"
+                                        currency-code="BRL"
+                                    ></lightning-formatted-number>
+                                </dd>
+                                <template lwc:if={singleResult.createdDate}>
+                                    <dt>Importada em</dt>
+                                    <dd>
+                                        <lightning-formatted-date-time
+                                            value={singleResult.createdDate}
+                                        ></lightning-formatted-date-time>
+                                        por {singleResult.createdByName}
+                                    </dd>
+                                </template>
+                            </dl>
+
+                            <template lwc:if={singleIsDivergent}>
+                                <div class="divergence-box slds-m-top_medium slds-p-around_medium">
+                                    <p class="slds-text-heading_small">Divergência de valores</p>
+                                    <dl class="detail-grid slds-m-top_small">
+                                        <dt>Soma dos itens</dt>
+                                        <dd>
+                                            <lightning-formatted-number
+                                                value={singleResult.itemsTotal}
+                                                format-style="currency"
+                                                currency-code="BRL"
+                                            ></lightning-formatted-number>
+                                        </dd>
+                                        <dt>Produtos da NF-e (vProd)</dt>
+                                        <dd>
+                                            <lightning-formatted-number
+                                                value={singleResult.productsTotal}
+                                                format-style="currency"
+                                                currency-code="BRL"
+                                            ></lightning-formatted-number>
+                                        </dd>
+                                        <dt>Diferença</dt>
+                                        <dd>
+                                            <lightning-formatted-number
+                                                value={singleResult.differenceAmount}
+                                                format-style="currency"
+                                                currency-code="BRL"
+                                            ></lightning-formatted-number>
+                                        </dd>
+                                    </dl>
+                                    <p class="slds-text-body_small slds-m-top_small">
+                                        {singleResult.divergenceReason}
+                                    </p>
+                                </div>
+                            </template>
+
+                            <template lwc:if={singleHasItems}>
+                                <p class="slds-text-heading_small slds-m-top_large">Itens da nota</p>
+                                <div class="table-wrap">
+                                    <table class="slds-table slds-table_cell-buffer slds-table_bordered items-table">
+                                        <thead>
+                                            <tr class="slds-text-title_caps">
+                                                <th scope="col">Descrição</th>
+                                                <th scope="col">Código</th>
+                                                <th scope="col" class="number-col">Qtd.</th>
+                                                <th scope="col" class="number-col">Unitário</th>
+                                                <th scope="col" class="number-col">Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template for:each={singleResult.items} for:item="item">
+                                                <tr key={item.key}>
+                                                    <td>{item.description}</td>
+                                                    <td>{item.productCode}</td>
+                                                    <td class="number-col">{item.quantity}</td>
+                                                    <td class="number-col">
+                                                        <lightning-formatted-number
+                                                            value={item.unitPrice}
+                                                            format-style="currency"
+                                                            currency-code="BRL"
+                                                        ></lightning-formatted-number>
+                                                    </td>
+                                                    <td class="number-col">
+                                                        <lightning-formatted-number
+                                                            value={item.lineTotal}
+                                                            format-style="currency"
+                                                            currency-code="BRL"
+                                                        ></lightning-formatted-number>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </template>
+
+                            <div class="slds-m-top_medium">
+                                <lightning-button
+                                    label={singleOpenLabel}
+                                    variant="brand"
+                                    onclick={openInvoice}
+                                ></lightning-button>
+                                <lightning-button
+                                    label="Importar outro XML"
+                                    variant="neutral"
+                                    onclick={resetForm}
+                                ></lightning-button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template lwc:if={showBatchResults}>
+                        <div class="result-box slds-m-top_large slds-p-around_medium">
+                            <p class="slds-text-heading_small result-heading" tabindex="-1">
+                                Resultado do lote
+                            </p>
+                            <p class="slds-m-top_x-small">{summary.text}</p>
+
+                            <ul class="batch-list slds-m-top_medium">
+                                <template for:each={results} for:item="row">
+                                    <li key={row.key} class="batch-row">
+                                        <div class="batch-header">
+                                            <strong class="batch-file">{row.fileName}</strong>
+                                            <span class={row.badgeClass}>{row.outcomeLabel}</span>
+                                        </div>
+                                        <p class="slds-text-body_small slds-m-top_x-small">
+                                            {row.message}
+                                        </p>
+                                        <template lwc:if={row.invoiceName}>
+                                            <p class="slds-text-body_small">
+                                                Nota: <strong>{row.invoiceName}</strong>
+                                            </p>
+                                        </template>
+                                        <template lwc:if={row.invoiceId}>
+                                            <lightning-button
+                                                label="Abrir nota"
+                                                variant="base"
+                                                data-id={row.invoiceId}
+                                                onclick={openRowInvoice}
+                                            ></lightning-button>
+                                        </template>
+                                    </li>
+                                </template>
+                            </ul>
+
+                            <div class="slds-m-top_medium">
+                                <lightning-button
+                                    label="Importar mais XMLs"
+                                    variant="brand"
+                                    onclick={resetForm}
+                                ></lightning-button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
             </div>
         </lightning-card>
     </div>

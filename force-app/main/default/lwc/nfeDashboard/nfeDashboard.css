@@ -1,0 +1,69 @@
+:host {
+    display: block;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.75rem;
+}
+
+.tile {
+    padding: 0.85rem;
+    background-color: #f3f3f3;
+    border-radius: 0.25rem;
+}
+
+.tile-warning {
+    background-color: #fff4d6;
+}
+
+.tile-success {
+    background-color: #d7f0d7;
+}
+
+.tile-label {
+    margin: 0;
+    color: #555;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.tile-value {
+    margin: 0.25rem 0 0;
+    color: #181818;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.tile-extra {
+    margin: 0.15rem 0 0;
+    color: #555;
+    font-size: 0.85rem;
+}
+
+.lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1rem;
+}
+
+.list-card {
+    padding: 0.85rem;
+    border: 1px solid #d8d8d8;
+    border-radius: 0.25rem;
+}
+
+.simple-list {
+    margin: 0.6rem 0 0;
+    padding-left: 1.1rem;
+}
+
+.simple-list li {
+    margin-bottom: 0.35rem;
+}
+
+.muted {
+    color: #666;
+}

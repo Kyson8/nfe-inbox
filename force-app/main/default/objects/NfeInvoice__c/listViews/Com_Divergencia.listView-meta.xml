@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Com_Divergencia</fullName>
+    <columns>NAME</columns>
+    <columns>Supplier__c</columns>
+    <columns>Number__c</columns>
+    <columns>TotalAmount__c</columns>
+    <columns>Status__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Status__c</field>
+        <operation>equals</operation>
+        <value>WithDivergence</value>
+    </filters>
+    <label>Com divergência</label>
+</ListView>
