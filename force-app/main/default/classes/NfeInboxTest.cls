@@ -75,6 +75,8 @@ private class NfeInboxTest {
         System.assertEquals(2, first.itemCount);
         System.assertEquals('Fornecedor Exemplo Ltda', first.supplierName);
         System.assertNotEquals(null, first.invoiceId);
+        System.assertEquals('nfe-exemplo.xml', first.fileName);
+        System.assertEquals(KEY_A, first.accessKey);
 
         NfeInvoice__c invoice = [
             SELECT
@@ -137,6 +139,9 @@ private class NfeInboxTest {
         System.assertEquals(first.invoiceId, duplicate.invoiceId);
         System.assertEquals(2, duplicate.itemCount);
         System.assert(duplicate.message.contains('já foi importada'));
+        System.assert(duplicate.message.contains(first.invoiceName));
+        System.assertEquals('outra-vez.xml', duplicate.fileName);
+        System.assertEquals(KEY_A, duplicate.accessKey);
         System.assertEquals(1, [SELECT COUNT() FROM NfeInvoice__c]);
         System.assertEquals(2, [SELECT COUNT() FROM NfeInvoiceItem__c]);
         System.assertEquals(1, [SELECT COUNT() FROM Account]);

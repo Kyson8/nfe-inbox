@@ -5,7 +5,12 @@ public with sharing class NfeInvoiceService {
         NfeInvoice__c existing = findExisting(parsed.accessKey);
         if (existing != null) {
             NfeImportResult duplicateResult = buildResult(existing, countItems(existing.Id), true);
-            duplicateResult.message = 'Esta NF-e já foi importada. Nenhum novo registro foi criado.';
+            duplicateResult.message =
+                'Esta NF-e já foi importada como ' +
+                existing.Name +
+                '. Nenhum novo registro foi criado.';
+            duplicateResult.fileName = fileName;
+            duplicateResult.accessKey = parsed.accessKey;
             return duplicateResult;
         }
 
@@ -84,6 +89,8 @@ public with sharing class NfeInvoiceService {
         result.message = isDivergent
             ? 'NF-e importada com divergência entre a soma dos itens e o valor dos produtos da nota.'
             : 'NF-e importada com sucesso.';
+        result.fileName = fileName;
+        result.accessKey = parsed.accessKey;
         return result;
     }
 

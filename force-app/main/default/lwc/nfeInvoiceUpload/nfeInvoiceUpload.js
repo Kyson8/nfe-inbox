@@ -6,7 +6,8 @@ const MAX_XML_BYTES = 750000;
 
 export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) {
     fileName = '';
-    fileContent = '';
+    fileSizeLabel = '';
+    selectedFile = null;
     isSubmitting = false;
     errorMessage = '';
     result;
@@ -16,7 +17,11 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
     }
 
     get isDisabled() {
-        return this.isSubmitting || !this.fileContent;
+        return this.isSubmitting || !this.selectedFile || this.hasResult;
+    }
+
+    get hasSelectedFile() {
+        return Boolean(this.selectedFile);
     }
 
     get hasResult() {
@@ -27,14 +32,15 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
         return Boolean(this.result && this.result.divergenceReason);
     }
 
-    async handleFileChange(event) {
+    handleFileChange(event) {
         this.errorMessage = '';
         this.result = undefined;
-        this.fileContent = '';
+        this.selectedFile = null;
+        this.fileName = '';
+        this.fileSizeLabel = '';
 
-        const file =
-            event.detail.files && event.detail.files.length > 0 ? event.detail.files[0] : null;
-        this.fileName = file ? file.name : '';
+        const files = event.detail.files || event.target.files;
+        const file = files && files.length > 0 ? files[0] : null;
         if (!file) {
             return;
         }
@@ -47,11 +53,25 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
             return;
         }
 
-        try {
-            this.fileContent = await file.text();
-        } catch (e) {
-            this.errorMessage = 'Não foi possível ler o arquivo.';
+        this.selectedFile = file;
+        this.fileName = file.name;
+        this.fileSizeLabel = this.formatBytes(file.size);
+    }
+
+    formatBytes(bytes) {
+        if (bytes < 1024) {
+            return `${bytes} B`;
         }
+        return `${(bytes / 1024).toFixed(1).replace('.', ',')} KB`;
+    }
+
+    readFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
+            reader.readAsText(file, 'UTF-8');
+        });
     }
 
     async handleImport() {
@@ -63,8 +83,9 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
         this.result = undefined;
 
         try {
+            const xmlContent = await this.readFile(this.selectedFile);
             this.result = await importXml({
-                xmlContent: this.fileContent,
+                xmlContent,
                 fileName: this.fileName
             });
         } catch (error) {
@@ -100,12 +121,13 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
 
     resetForm() {
         this.fileName = '';
-        this.fileContent = '';
+        this.fileSizeLabel = '';
+        this.selectedFile = null;
         this.errorMessage = '';
         this.result = undefined;
-        const fileInput = this.template.querySelector('lightning-input');
+        const fileInput = this.template.querySelector('[data-id="fileInput"]');
         if (fileInput) {
-            fileInput.value = null;
+            fileInput.value = '';
         }
     }
 }

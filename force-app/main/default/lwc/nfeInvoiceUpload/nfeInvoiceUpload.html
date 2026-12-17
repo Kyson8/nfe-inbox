@@ -10,9 +10,16 @@
                     type="file"
                     label="Arquivo XML da NF-e"
                     accept=".xml"
+                    data-id="fileInput"
                     onchange={handleFileChange}
                     disabled={isSubmitting}
                 ></lightning-input>
+
+                <template lwc:if={hasSelectedFile}>
+                    <p class="selected-file slds-m-top_small">
+                        Arquivo selecionado: <strong>{fileName}</strong> ({fileSizeLabel})
+                    </p>
+                </template>
 
                 <div class="slds-m-top_medium">
                     <lightning-button
@@ -39,6 +46,10 @@
                             <dd>{result.invoiceName}</dd>
                             <dt>Fornecedor</dt>
                             <dd>{result.supplierName}</dd>
+                            <dt>Arquivo</dt>
+                            <dd class="break-word">{result.fileName}</dd>
+                            <dt>Chave de acesso</dt>
+                            <dd class="access-key">{result.accessKey}</dd>
                             <dt>Itens</dt>
                             <dd>{result.itemCount}</dd>
                             <dt>Valor dos produtos</dt>

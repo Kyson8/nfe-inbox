@@ -21,4 +21,8 @@ public class NfeImportResult {
     public String message { get; set; }
     @AuraEnabled
     public String divergenceReason { get; set; }
+    @AuraEnabled
+    public String fileName { get; set; }
+    @AuraEnabled
+    public String accessKey { get; set; }
 }

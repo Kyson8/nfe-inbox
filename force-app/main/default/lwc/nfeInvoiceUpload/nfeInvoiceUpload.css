@@ -29,3 +29,20 @@
 .detail-grid dd {
     margin: 0;
 }
+
+.selected-file {
+    padding: 0.45rem 0.65rem;
+    color: #0b5cab;
+    background-color: #eef4ff;
+    border-radius: 0.25rem;
+    word-break: break-word;
+}
+
+.break-word {
+    word-break: break-word;
+}
+
+.access-key {
+    font-size: 0.75rem;
+    word-break: break-all;
+}
