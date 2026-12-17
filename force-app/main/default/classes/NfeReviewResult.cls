@@ -52,6 +52,8 @@ public class NfeReviewResult {
     @AuraEnabled
     public Boolean canReject { get; set; }
     @AuraEnabled
+    public Boolean canLinkPurchaseOrder { get; set; }
+    @AuraEnabled
     public String approvalMessage { get; set; }
     @AuraEnabled
     public Datetime approvedAt { get; set; }

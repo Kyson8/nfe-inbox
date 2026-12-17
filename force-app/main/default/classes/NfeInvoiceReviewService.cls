@@ -67,6 +67,11 @@ public with sharing class NfeInvoiceReviewService {
 
     public static NfeReviewResult linkPurchaseOrder(Id invoiceId, Id purchaseOrderId) {
         NfeInvoice__c invoice = loadInvoice(invoiceId);
+        if (invoice.Status__c == 'Approved' || invoice.Status__c == 'Rejected') {
+            throw new NfeReviewException(
+                'Não é possível alterar o pedido de uma nota já aprovada ou rejeitada.'
+            );
+        }
         List<PurchaseOrder__c> orders = [
             SELECT Id, Name, Supplier__c
             FROM PurchaseOrder__c
@@ -197,7 +202,7 @@ public with sharing class NfeInvoiceReviewService {
         ]) {
             NfeOption option = new NfeOption();
             option.value = order.Id;
-            option.label = order.Name + ' — R$ ' + String.valueOf(order.TotalAmount__c);
+            option.label = order.Name + ' — ' + formatMoneyBR(order.TotalAmount__c);
             orderOptions.add(option);
         }
         result.purchaseOrderOptions = orderOptions;
@@ -219,6 +224,8 @@ public with sharing class NfeInvoiceReviewService {
             invoice.Status__c == 'Received' ||
             invoice.Status__c == 'UnderReview' ||
             invoice.Status__c == 'WithDivergence';
+        result.canLinkPurchaseOrder =
+            invoice.Status__c != 'Approved' && invoice.Status__c != 'Rejected';
 
         if (invoice.Status__c == 'WithDivergence') {
             result.approvalMessage =
@@ -296,9 +303,9 @@ public with sharing class NfeInvoiceReviewService {
                     'Quantidade diferente em ' +
                     code +
                     ': nota ' +
-                    invoiceQtyByCode.get(code) +
+                    formatQuantity(invoiceQtyByCode.get(code)) +
                     ' x pedido ' +
-                    orderQtyByCode.get(code)
+                    formatQuantity(orderQtyByCode.get(code))
                 );
             }
             Decimal invoicePrice = invoicePriceByCode.get(code);
@@ -309,10 +316,10 @@ public with sharing class NfeInvoiceReviewService {
                     issues.add(
                         'Preço diferente em ' +
                         code +
-                        ': nota R$ ' +
-                        invoicePrice +
-                        ' x pedido R$ ' +
-                        orderPrice
+                        ': nota ' +
+                        formatMoneyBR(invoicePrice) +
+                        ' x pedido ' +
+                        formatMoneyBR(orderPrice)
                     );
                 }
             }
@@ -332,6 +339,25 @@ public with sharing class NfeInvoiceReviewService {
 
     private static String normalizeCode(String value) {
         return String.isBlank(value) ? '' : value.trim().toUpperCase();
+    }
+
+    private static String formatQuantity(Decimal value) {
+        if (value == null) {
+            return '0';
+        }
+        String text = String.valueOf(value);
+        if (text.contains('.')) {
+            text = text.replaceAll('0+$', '');
+            if (text.endsWith('.')) {
+                text = text.substring(0, text.length() - 1);
+            }
+        }
+        return text.replace('.', ',');
+    }
+
+    private static String formatMoneyBR(Decimal value) {
+        Decimal amount = value == null ? 0 : value.setScale(2);
+        return 'R$ ' + String.valueOf(amount).replace('.', ',');
     }
 
     private static Decimal absolute(Decimal value) {

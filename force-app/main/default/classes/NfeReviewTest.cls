@@ -88,6 +88,7 @@ private class NfeReviewTest {
         System.assertEquals(true, review.canStartReview);
         System.assertEquals(false, review.canApprove);
         System.assertEquals(true, review.canReject);
+        System.assertEquals(true, review.canLinkPurchaseOrder);
         System.assertEquals(2, review.items.size());
         System.assertEquals(60.00, review.itemsTotal);
         System.assertEquals(0.00, review.differenceAmount);
@@ -106,6 +107,7 @@ private class NfeReviewTest {
         System.assertNotEquals(null, review.approvedByName);
         System.assertEquals(false, review.canApprove);
         System.assertEquals(false, review.canReject);
+        System.assertEquals(false, review.canLinkPurchaseOrder);
 
         Boolean thrown = false;
         try {
@@ -172,6 +174,10 @@ private class NfeReviewTest {
             orderItem(order.Id, 'SKU-002', 10, 1)
         };
 
+        NfeReviewResult beforeLink = NfeInvoiceReviewService.getReview(invoiceId);
+        System.assertEquals(1, beforeLink.purchaseOrderOptions.size());
+        System.assert(beforeLink.purchaseOrderOptions[0].label.contains('R$ 60,00'));
+
         NfeReviewResult review = NfeInvoiceReviewService.linkPurchaseOrder(invoiceId, order.Id);
 
         System.assertEquals(order.Id, review.purchaseOrderId);
@@ -192,8 +198,9 @@ private class NfeReviewTest {
 
         NfeReviewResult review = NfeInvoiceReviewService.linkPurchaseOrder(invoiceId, order.Id);
 
-        System.assert(review.purchaseOrderCheck.contains('Quantidade diferente em SKU-001'));
+        System.assert(review.purchaseOrderCheck.contains('Quantidade diferente em SKU-001: nota 2 x pedido 1'));
         System.assert(review.purchaseOrderCheck.contains('Preço diferente em SKU-001'));
+        System.assert(review.purchaseOrderCheck.contains('nota R$ 25,00 x pedido R$ 30,00'));
         System.assert(review.purchaseOrderCheck.contains('Item fora do pedido: SKU-002'));
         System.assert(review.purchaseOrderCheck.contains('Item do pedido ausente na nota: SKU-003'));
     }
