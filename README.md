@@ -36,6 +36,9 @@ Na org, abra o **Iniciador de Aplicativos** (App Launcher), procure **Importar N
 [`examples/nfe-exemplo.xml`](examples/nfe-exemplo.xml) e clique em **Importar NF-e**.
 O XML de exemplo é fictício. A lista das notas fica na aba **Notas Fiscais NF-e**.
 
+Há mais 19 XMLs numerados em [`examples/`](examples/README.md), incluindo casos com frete e duas
+notas propositalmente divergentes.
+
 A primeira importação deixa a nota com status **Recebida**. Para ver a divergência, altere o
 `vProd` de um item sem alterar o `ICMSTot/vProd` e importe um XML com outra chave de acesso.
 
