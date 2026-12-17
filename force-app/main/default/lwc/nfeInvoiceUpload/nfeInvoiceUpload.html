@@ -6,15 +6,40 @@
                     Envie um ou vários XMLs de NF-e modelo 55 para criar as notas, os itens e os fornecedores no Salesforce.
                 </p>
 
-                <lightning-input
-                    type="file"
-                    label="Arquivo XML da NF-e"
-                    accept=".xml"
-                    multiple
-                    data-id="fileInput"
-                    onchange={handleFileChange}
-                    disabled={isSubmitting}
-                ></lightning-input>
+                <span id="file-label" class="field-label">Arquivo XML da NF-e</span>
+                <label
+                    for="nfeFileInput"
+                    class={dropzoneClass}
+                    aria-labelledby="file-label"
+                    aria-label="Carregar arquivos XML ou soltar arquivos"
+                    role="button"
+                    tabindex="0"
+                    onkeydown={handleKeyDown}
+                    ondragover={handleDragOver}
+                    ondragleave={handleDragLeave}
+                    ondrop={handleDrop}
+                >
+                    <span class="file-button">
+                        <lightning-icon
+                            icon-name="utility:upload"
+                            size="x-small"
+                            aria-hidden="true"
+                        ></lightning-icon>
+                        Carregar arquivos
+                    </span>
+                    <span class="drop-text">Ou soltar arquivos</span>
+                    <input
+                        id="nfeFileInput"
+                        type="file"
+                        class="file-input"
+                        accept=".xml"
+                        multiple
+                        data-id="fileInput"
+                        onchange={handleFileChange}
+                        disabled={isSubmitting}
+                        tabindex="-1"
+                    />
+                </label>
 
                 <template lwc:if={hasSelectedFiles}>
                     <template lwc:if={isSingleFile}>

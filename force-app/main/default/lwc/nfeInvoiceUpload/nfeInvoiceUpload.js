@@ -19,6 +19,7 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
     results = [];
     summary;
     shouldFocusResult = false;
+    isDragging = false;
 
     get hasSelectedFiles() {
         return this.selectedFiles.length > 0;
@@ -50,6 +51,17 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
 
     get hasSingleResult() {
         return Boolean(this.singleResult);
+    }
+
+    get dropzoneClass() {
+        let value = 'file-dropzone';
+        if (this.isDragging) {
+            value += ' file-dropzone-dragging';
+        }
+        if (this.isSubmitting) {
+            value += ' file-dropzone-disabled';
+        }
+        return value;
     }
 
     get isUploadDisabled() {
@@ -123,7 +135,47 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
         }
     }
 
-    async handleFileChange(event) {
+    handleFileChange(event) {
+        let rawFiles = [];
+        if (event.detail && event.detail.files) {
+            rawFiles = event.detail.files;
+        } else if (event.target && event.target.files) {
+            rawFiles = event.target.files;
+        }
+        this.processFiles(rawFiles);
+    }
+
+    handleKeyDown(event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            const fileInput = this.template.querySelector('[data-id="fileInput"]');
+            if (fileInput && !fileInput.disabled) {
+                fileInput.click();
+            }
+        }
+    }
+
+    handleDragOver(event) {
+        event.preventDefault();
+        if (!this.isSubmitting) {
+            this.isDragging = true;
+        }
+    }
+
+    handleDragLeave() {
+        this.isDragging = false;
+    }
+
+    handleDrop(event) {
+        event.preventDefault();
+        this.isDragging = false;
+        if (this.isSubmitting) {
+            return;
+        }
+        this.processFiles(event.dataTransfer.files);
+    }
+
+    async processFiles(rawFiles) {
         this.clearResults();
         this.errorMessage = '';
         this.preview = undefined;
@@ -133,10 +185,6 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
         this.fileName = '';
         this.fileSizeLabel = '';
 
-        const rawFiles =
-            (event.detail && event.detail.files) ||
-            (event.target && event.target.files) ||
-            [];
         const files = Array.from(rawFiles);
         if (files.length === 0) {
             return;
@@ -379,6 +427,7 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
         this.progressText = '';
         this.errorMessage = '';
         this.preview = undefined;
+        this.isDragging = false;
         this.clearResults();
         const fileInput = this.template.querySelector('[data-id="fileInput"]');
         if (fileInput) {
