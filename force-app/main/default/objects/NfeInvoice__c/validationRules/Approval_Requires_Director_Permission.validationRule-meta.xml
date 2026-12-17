@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approval_Requires_Director_Permission</fullName>
+    <active>true</active>
+    <description>Aprovação acima de R$ 5.000 exige a custom permission da diretoria, mesmo fora dos botões.</description>
+    <errorConditionFormula>AND(ISCHANGED(Status__c), ISPICKVAL(Status__c, "Approved"), TotalAmount__c &gt; 5000, NOT($Permission.Nfe_Inbox_Diretoria))</errorConditionFormula>
+    <errorMessage>NF-e acima de R$ 5.000: a aprovação exige a permissão Nfe_Inbox_Diretoria.</errorMessage>
+</ValidationRule>

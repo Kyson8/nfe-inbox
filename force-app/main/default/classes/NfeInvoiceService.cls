@@ -1,15 +1,14 @@
 public with sharing class NfeInvoiceService {
     public static NfeImportResult previewXml(String xmlContent) {
         NfeXmlParser.ParsedInvoice parsed = NfeXmlParser.parse(xmlContent);
-        NfeImportResult result = baseResult(parsed, null);
         NfeInvoice__c existing = findExisting(parsed.accessKey);
         if (existing != null) {
-            applyExisting(result, existing);
-            result.duplicate = true;
+            NfeImportResult result = resultFromExisting(existing, null);
             result.message = 'Esta NF-e já foi importada como ' + existing.Name + '.';
-        } else {
-            result.message = 'NF-e pronta para importar.';
+            return result;
         }
+        NfeImportResult result = baseResult(parsed, null);
+        result.message = 'NF-e pronta para importar.';
         return result;
     }
 
@@ -18,9 +17,7 @@ public with sharing class NfeInvoiceService {
 
         NfeInvoice__c existing = findExisting(parsed.accessKey);
         if (existing != null) {
-            NfeImportResult result = baseResult(parsed, fileName);
-            applyExisting(result, existing);
-            result.duplicate = true;
+            NfeImportResult result = resultFromExisting(existing, fileName);
             result.message =
                 'Esta NF-e já foi importada como ' +
                 existing.Name +
@@ -139,9 +136,6 @@ public with sharing class NfeInvoiceService {
             item.key = String.valueOf(position);
             item.productCode = parsedItem.productCode;
             item.description = parsedItem.description;
-            item.ncm = parsedItem.ncm;
-            item.cfop = parsedItem.cfop;
-            item.unit = parsedItem.unit;
             item.quantity = parsedItem.quantity;
             item.unitPrice = parsedItem.unitPrice;
             item.lineTotal = parsedItem.lineTotal;
@@ -168,6 +162,59 @@ public with sharing class NfeInvoiceService {
         result.createdByName = invoice.CreatedBy == null ? null : invoice.CreatedBy.Name;
     }
 
+    private static NfeImportResult resultFromExisting(
+        NfeInvoice__c invoice,
+        String fileName
+    ) {
+        NfeImportResult result = new NfeImportResult();
+        applyExisting(result, invoice);
+        result.duplicate = true;
+        result.accessKey = invoice.AccessKey__c;
+        result.invoiceNumber = invoice.Number__c;
+        result.series = invoice.Series__c;
+        result.issueDate = invoice.IssueDate__c;
+        result.supplierName = invoice.Supplier__r == null ? null : invoice.Supplier__r.Name;
+        result.totalAmount = invoice.TotalAmount__c;
+        result.productsTotal = invoice.ProductsTotal__c;
+        result.fileName = fileName;
+
+        List<NfeImportItem> items = new List<NfeImportItem>();
+        Decimal itemsSum = 0;
+        Integer position = 0;
+        for (NfeInvoiceItem__c row : [
+            SELECT
+                ProductCode__c,
+                Description__c,
+                Quantity__c,
+                UnitPrice__c,
+                LineTotal__c
+            FROM NfeInvoiceItem__c
+            WHERE Invoice__c = :invoice.Id
+            ORDER BY Name
+        ]) {
+            position++;
+            NfeImportItem item = new NfeImportItem();
+            item.key = String.valueOf(position);
+            item.productCode = row.ProductCode__c;
+            item.description = row.Description__c;
+            item.quantity = row.Quantity__c;
+            item.unitPrice = row.UnitPrice__c;
+            item.lineTotal = row.LineTotal__c;
+            items.add(item);
+            if (row.LineTotal__c != null) {
+                itemsSum += row.LineTotal__c;
+            }
+        }
+        result.items = items;
+        result.itemCount = items.size();
+        result.itemsTotal = itemsSum;
+        Decimal productsTotal = invoice.ProductsTotal__c == null
+            ? 0
+            : invoice.ProductsTotal__c;
+        result.differenceAmount = itemsSum - productsTotal;
+        return result;
+    }
+
     private static NfeInvoice__c findExisting(String accessKey) {
         List<NfeInvoice__c> existing = [
             SELECT
@@ -176,7 +223,14 @@ public with sharing class NfeInvoiceService {
                 Status__c,
                 DivergenceReason__c,
                 CreatedDate,
-                CreatedBy.Name
+                CreatedBy.Name,
+                AccessKey__c,
+                Number__c,
+                Series__c,
+                IssueDate__c,
+                TotalAmount__c,
+                ProductsTotal__c,
+                Supplier__r.Name
             FROM NfeInvoice__c
             WHERE AccessKey__c = :accessKey
             LIMIT 1

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approval_Requires_Divergence_Resolved</fullName>
+    <active>true</active>
+    <description>Impede aprovar uma NF-e com divergência de valores registrada.</description>
+    <errorConditionFormula>AND(ISCHANGED(Status__c), ISPICKVAL(Status__c, "Approved"), NOT(ISBLANK(DivergenceReason__c)))</errorConditionFormula>
+    <errorMessage>Resolva a divergência de valores antes de aprovar esta NF-e.</errorMessage>
+</ValidationRule>

@@ -318,4 +318,183 @@ private class NfeReviewTest {
         System.assertEquals(false, result.success);
         System.assert(result.message.contains('Nenhum anexo XML'));
     }
+
+    @IsTest
+    static void directEditCannotSkipReview() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoice__c invoice = [SELECT Id, Status__c FROM NfeInvoice__c WHERE Id = :invoiceId];
+        invoice.Status__c = 'Approved';
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+            System.assert(e.getDmlMessage(0).contains('Em conferência'));
+        }
+        System.assert(thrown, 'Mudança direta para Aprovada deve ser bloqueada.');
+        System.assertEquals(
+            'Received',
+            [SELECT Status__c FROM NfeInvoice__c WHERE Id = :invoiceId].Status__c
+        );
+    }
+
+    @IsTest
+    static void directEditCannotApproveWithDivergence() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoiceReviewService.startReview(invoiceId);
+        NfeInvoice__c invoice = [SELECT Id, Status__c FROM NfeInvoice__c WHERE Id = :invoiceId];
+        invoice.DivergenceReason__c = 'Divergência registrada manualmente';
+        update invoice;
+        invoice.Status__c = 'Approved';
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Aprovar NF-e divergente deve ser bloqueado.');
+        System.assertEquals(
+            'UnderReview',
+            [SELECT Status__c FROM NfeInvoice__c WHERE Id = :invoiceId].Status__c
+        );
+    }
+
+    @IsTest
+    static void directEditCannotRejectWithoutReason() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoice__c invoice = [SELECT Id, Status__c FROM NfeInvoice__c WHERE Id = :invoiceId];
+        invoice.Status__c = 'Rejected';
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Rejeitar sem motivo deve ser bloqueado.');
+        System.assertEquals(
+            'Received',
+            [SELECT Status__c FROM NfeInvoice__c WHERE Id = :invoiceId].Status__c
+        );
+    }
+
+    @IsTest
+    static void keepsUnitPricePrecision() {
+        String xml = buildXml(KEY_A, '1234', '10.00', '11.00', '11.00');
+        xml = xml.replace('<qCom>2.0000</qCom>', '<qCom>3.0000</qCom>');
+        xml = xml.replace('<vUnCom>25.00</vUnCom>', '<vUnCom>0.3333333333</vUnCom>');
+        xml = xml.replace('<vProd>50.00</vProd>', '<vProd>1.00</vProd>');
+
+        NfeImportResult result = NfeInvoiceService.importXml(xml, 'precisao.xml');
+        NfeInvoiceItem__c line = [
+            SELECT UnitPrice__c, Quantity__c, LineTotal__c
+            FROM NfeInvoiceItem__c
+            WHERE Invoice__c = :result.invoiceId AND ProductCode__c = 'SKU-001'
+        ];
+
+        System.assertEquals(3.0000, line.Quantity__c);
+        System.assertEquals(0.3333333333, line.UnitPrice__c);
+        System.assertEquals(1.00, line.LineTotal__c);
+    }
+
+    @IsTest
+    static void duplicatePreviewUsesStoredValues() {
+        NfeImportResult original = NfeInvoiceService.importXml(validXml(), 'original.xml');
+        String changed = buildXml(KEY_A, '9999', '20.00', '70.00', '70.00');
+
+        NfeImportResult preview = NfeInvoiceService.previewXml(changed);
+        System.assertEquals(true, preview.duplicate);
+        System.assertEquals('1234', preview.invoiceNumber);
+        System.assertEquals(60.00, preview.totalAmount);
+        System.assertEquals(60.00, preview.itemsTotal);
+        System.assertEquals(10.00, preview.items[1].lineTotal);
+        System.assertEquals(original.invoiceName, preview.invoiceName);
+
+        NfeImportResult duplicate = NfeInvoiceService.importXml(changed, 'alterado.xml');
+        System.assertEquals(true, duplicate.duplicate);
+        System.assertEquals('1234', duplicate.invoiceNumber);
+        System.assertEquals(60.00, duplicate.totalAmount);
+        System.assertEquals(60.00, duplicate.productsTotal);
+        System.assertEquals(10.00, duplicate.items[1].lineTotal);
+        System.assertEquals('alterado.xml', duplicate.fileName);
+        System.assertEquals(1, [SELECT COUNT() FROM NfeInvoice__c]);
+        System.assertEquals(2, [SELECT COUNT() FROM NfeInvoiceItem__c]);
+    }
+
+    @IsTest
+    static void standardUserWithPermissionSetCanImportAndReview() {
+        List<Profile> profiles = [
+            SELECT Id
+            FROM Profile
+            WHERE Name IN ('Standard User', 'Usuário Padrão')
+            LIMIT 1
+        ];
+        if (profiles.isEmpty()) {
+            return;
+        }
+
+        User testUser = new User(
+            FirstName = 'Teste',
+            LastName = 'NF-e',
+            Alias = 'nfeuser',
+            Email = 'nfe.tester@example.com',
+            Username = 'nfe.tester.' + DateTime.now().getTime() + '@example.com',
+            TimeZoneSidKey = 'America/Sao_Paulo',
+            LocaleSidKey = 'pt_BR',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'pt_BR',
+            ProfileId = profiles[0].Id
+        );
+        insert testUser;
+        PermissionSet userPermissionSet = [
+            SELECT Id
+            FROM PermissionSet
+            WHERE Name = 'Nfe_Inbox_User'
+            LIMIT 1
+        ];
+        insert new PermissionSetAssignment(
+            AssigneeId = testUser.Id,
+            PermissionSetId = userPermissionSet.Id
+        );
+
+        System.runAs(testUser) {
+            NfeImportResult imported = NfeInvoiceService.importXml(validXml(), 'standard.xml');
+            System.assertEquals(false, imported.duplicate);
+            System.assertNotEquals(null, imported.invoiceId);
+
+            NfeReviewResult review = NfeInvoiceReviewService.getReview(imported.invoiceId);
+            System.assertEquals('Received', review.status);
+            review = NfeInvoiceReviewService.startReview(imported.invoiceId);
+
+            NfeInvoice__c invoice = [
+                SELECT Id, Status__c, TotalAmount__c
+                FROM NfeInvoice__c
+                WHERE Id = :imported.invoiceId
+            ];
+            invoice.TotalAmount__c = 6000;
+            update invoice;
+            invoice.Status__c = 'Approved';
+            Boolean blocked = false;
+            try {
+                update invoice;
+            } catch (DmlException e) {
+                blocked = true;
+            }
+            System.assert(blocked, 'Sem a permissão da diretoria, edição direta deve ser bloqueada.');
+
+            invoice = [
+                SELECT Id, Status__c, TotalAmount__c
+                FROM NfeInvoice__c
+                WHERE Id = :imported.invoiceId
+            ];
+            System.assertEquals('UnderReview', invoice.Status__c);
+            invoice.TotalAmount__c = 60;
+            update invoice;
+
+            review = NfeInvoiceReviewService.approveInvoice(imported.invoiceId);
+            System.assertEquals('Approved', review.status);
+        }
+    }
 }

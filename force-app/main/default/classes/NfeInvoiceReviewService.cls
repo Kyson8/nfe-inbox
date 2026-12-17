@@ -146,15 +146,11 @@ public with sharing class NfeInvoiceReviewService {
 
         List<NfeImportItem> viewItems = new List<NfeImportItem>();
         Decimal itemsSum = 0;
-        Integer position = 0;
         for (NfeInvoiceItem__c row : [
             SELECT
                 Id,
                 ProductCode__c,
                 Description__c,
-                Ncm__c,
-                Cfop__c,
-                Unit__c,
                 Quantity__c,
                 UnitPrice__c,
                 LineTotal__c
@@ -162,15 +158,10 @@ public with sharing class NfeInvoiceReviewService {
             WHERE Invoice__c = :invoice.Id
             ORDER BY Name
         ]) {
-            position++;
             NfeImportItem item = new NfeImportItem();
             item.key = row.Id;
-            item.itemId = row.Id;
             item.productCode = row.ProductCode__c;
             item.description = row.Description__c;
-            item.ncm = row.Ncm__c;
-            item.cfop = row.Cfop__c;
-            item.unit = row.Unit__c;
             item.quantity = row.Quantity__c;
             item.unitPrice = row.UnitPrice__c;
             item.lineTotal = row.LineTotal__c;

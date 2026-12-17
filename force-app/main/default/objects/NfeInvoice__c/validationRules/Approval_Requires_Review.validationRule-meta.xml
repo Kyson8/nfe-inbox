@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approval_Requires_Review</fullName>
+    <active>true</active>
+    <description>Uma NF-e só pode ser aprovada depois de passar por Em conferência.</description>
+    <errorConditionFormula>AND(ISCHANGED(Status__c), ISPICKVAL(Status__c, "Approved"), NOT(ISPICKVAL(PRIORVALUE(Status__c), "UnderReview")))</errorConditionFormula>
+    <errorMessage>Só é possível aprovar uma NF-e que esteja Em conferência.</errorMessage>
+</ValidationRule>

@@ -32,7 +32,12 @@ logs/
 
 # OS and IDEs
 .idea/
+.vscode/
+.cursor/
+.claude/
+.history/
 *.iml
+*.code-workspace
 .DS_Store
 Thumbs.db
 ehthumbs.db
