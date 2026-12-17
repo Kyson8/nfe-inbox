@@ -54,14 +54,7 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
     }
 
     get dropzoneClass() {
-        let value = 'file-dropzone';
-        if (this.isDragging) {
-            value += ' file-dropzone-dragging';
-        }
-        if (this.isSubmitting) {
-            value += ' file-dropzone-disabled';
-        }
-        return value;
+        return this.isDragging ? 'file-dropzone file-dropzone-dragging' : 'file-dropzone';
     }
 
     get isUploadDisabled() {
@@ -145,13 +138,10 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
         this.processFiles(rawFiles);
     }
 
-    handleKeyDown(event) {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            const fileInput = this.template.querySelector('[data-id="fileInput"]');
-            if (fileInput && !fileInput.disabled) {
-                fileInput.click();
-            }
+    openFilePicker() {
+        const fileInput = this.template.querySelector('[data-id="fileInput"]');
+        if (fileInput && !fileInput.disabled) {
+            fileInput.click();
         }
     }
 

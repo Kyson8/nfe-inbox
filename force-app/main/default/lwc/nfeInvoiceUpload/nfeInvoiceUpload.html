@@ -7,26 +7,26 @@
                 </p>
 
                 <span id="file-label" class="field-label">Arquivo XML da NF-e</span>
-                <label
-                    for="nfeFileInput"
+                <div
                     class={dropzoneClass}
-                    aria-labelledby="file-label"
-                    aria-label="Carregar arquivos XML ou soltar arquivos"
-                    role="button"
-                    tabindex="0"
-                    onkeydown={handleKeyDown}
                     ondragover={handleDragOver}
                     ondragleave={handleDragLeave}
                     ondrop={handleDrop}
                 >
-                    <span class="file-button">
+                    <button
+                        type="button"
+                        class="file-button"
+                        onclick={openFilePicker}
+                        disabled={isSubmitting}
+                        aria-label="Carregar arquivos XML"
+                    >
                         <lightning-icon
                             icon-name="utility:upload"
                             size="x-small"
                             aria-hidden="true"
                         ></lightning-icon>
                         Carregar arquivos
-                    </span>
+                    </button>
                     <span class="drop-text">Ou soltar arquivos</span>
                     <input
                         id="nfeFileInput"
@@ -39,7 +39,7 @@
                         disabled={isSubmitting}
                         tabindex="-1"
                     />
-                </label>
+                </div>
 
                 <template lwc:if={hasSelectedFiles}>
                     <template lwc:if={isSingleFile}>
