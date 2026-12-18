@@ -39,19 +39,29 @@ sf org assign permset --name Nfe_Inbox_Diretor --target-org nfe-de
 
 O XML de exemplo é fictício. A lista das notas fica na aba **Notas Fiscais NF-e**.
 
+Para abrir a tela direto pela CLI:
+
+```bash
+sf org open --target-org nfe-de --path lightning/n/Importar_NFe
+```
+
 ### Fluxo na tela
 
-**Prévia antes de importar**
+**Prévia antes de importar.** O XML é lido, mas nada é criado até você clicar em **Importar NF-e**.
 
 ![Prévia da NF-e](docs/screenshots/01-previa.png)
 
-**Conferência da nota, itens e pedido de compra**
+**Em conferência.** Depois de **Iniciar conferência**, aparecem as decisões **Aprovar** e **Rejeitar**. A nota ainda pode ser comparada com um pedido de compra.
 
 ![Conferência da NF-e](docs/screenshots/02-conferencia.png)
 
-**Rejeição com motivo**
+**Aprovada.** O autor e a data ficam registrados. A nota fica bloqueada para edição e o pedido não pode mais ser trocado.
 
-![Rejeição da NF-e](docs/screenshots/03-rejeicao.png)
+![NF-e aprovada](docs/screenshots/03-aprovada.png)
+
+**Reimportação.** A mesma chave de acesso não cria uma segunda nota; o app oferece abrir a nota existente.
+
+![Reimportação detectada](docs/screenshots/05-reimportacao.png)
 
 ## Aprovação, alçada e pedido de compra
 
@@ -65,6 +75,8 @@ O XML de exemplo é fictício. A lista das notas fica na aba **Notas Fiscais NF-
 - Depois de aprovada ou rejeitada, a nota fica bloqueada para edição, inclusive do pedido de compra e dos campos de auditoria.
 
 Para testar, crie um **Pedido de Compra** na aba própria, com o mesmo fornecedor e os itens. Na nota, escolha o pedido em **Conferência com pedido de compra** e clique em **Vincular e conferir**. Compras com frete, desconto ou quantidade diferentes do pedido aparecem detalhadas na mensagem.
+
+![Pedidos do mesmo fornecedor disponíveis para a nota](docs/screenshots/04-pedido.png)
 
 ### List views e painel
 
