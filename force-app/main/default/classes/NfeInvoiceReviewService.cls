@@ -16,7 +16,7 @@ public with sharing class NfeInvoiceReviewService {
             );
         }
         invoice.Status__c = 'UnderReview';
-        update invoice;
+        update as system invoice;
         return getReview(invoiceId);
     }
 
@@ -41,7 +41,7 @@ public with sharing class NfeInvoiceReviewService {
         invoice.Status__c = 'Approved';
         invoice.ApprovedAt__c = Datetime.now();
         invoice.ApprovedBy__c = UserInfo.getUserId();
-        update invoice;
+        update as system invoice;
         return getReview(invoiceId);
     }
 
@@ -58,7 +58,7 @@ public with sharing class NfeInvoiceReviewService {
         invoice.RejectionReason__c = reason.trim();
         invoice.ApprovedAt__c = null;
         invoice.ApprovedBy__c = null;
-        update invoice;
+        update as system invoice;
         return getReview(invoiceId);
     }
 
@@ -87,28 +87,35 @@ public with sharing class NfeInvoiceReviewService {
             orders[0].Name +
             ': ' +
             compareWithPurchaseOrder(invoice.Id, orders[0].Id);
-        update invoice;
+        update as system invoice;
         return getReview(invoiceId);
     }
 
-    public static List<NfeOption> searchPurchaseOrders(Id invoiceId, String term) {
+    public static NfeOrderSearchResult searchPurchaseOrders(Id invoiceId, String term) {
         NfeInvoice__c invoice = loadInvoice(invoiceId);
+        NfeOrderSearchResult result = new NfeOrderSearchResult();
+        result.options = new List<NfeOption>();
+        result.truncated = false;
         String searchTerm = String.isBlank(term) ? '' : term.trim();
         if (searchTerm.length() < 2) {
-            return new List<NfeOption>();
+            return result;
         }
         String pattern = '%' + searchTerm + '%';
-        List<NfeOption> options = new List<NfeOption>();
-        for (PurchaseOrder__c order : [
+        List<PurchaseOrder__c> orders = [
             SELECT Id, Name, TotalAmount__c
             FROM PurchaseOrder__c
             WHERE Supplier__c = :invoice.Supplier__c AND Name LIKE :pattern
             ORDER BY Name
-            LIMIT 50
-        ]) {
-            options.add(toOrderOption(order));
+            LIMIT 51
+        ];
+        result.truncated = orders.size() > 50;
+        for (PurchaseOrder__c order : orders) {
+            if (result.options.size() == 50) {
+                break;
+            }
+            result.options.add(toOrderOption(order));
         }
-        return options;
+        return result;
     }
 
     private static NfeInvoice__c loadInvoice(Id invoiceId) {

@@ -208,10 +208,13 @@ private class NfeInboxTest {
 
     @IsTest
     static void rejectsMissingOrWrongRecipient() {
-        String destination = '<dest><CNPJ>' + NfeXmlTestData.COMPANY_CNPJ + '</CNPJ></dest>';
+        String destination = '<dest><CNPJ>' + NfeXmlTestData.companyCnpj() + '</CNPJ></dest>';
         assertParserError(validXml().replace(destination, ''), 'destinatário');
+        String wrongCnpj = NfeXmlTestData.companyCnpj() == '99999999000199'
+            ? '00000000000000'
+            : '99999999000199';
         assertParserError(
-            validXml().replace(destination, '<dest><CNPJ>99999999000199</CNPJ></dest>'),
+            validXml().replace(destination, '<dest><CNPJ>' + wrongCnpj + '</CNPJ></dest>'),
             'outro destinatário'
         );
     }

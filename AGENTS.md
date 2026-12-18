@@ -62,6 +62,7 @@ Rótulos e mensagens em pt-BR; API names em inglês. Ajustes de modelagem são b
 - Só `NfeInvoiceService.importXml` cria `NfeInvoice__c`; a criação manual é bloqueada e o permission set não dá Create na nota nem nos itens. Itens importados são imutáveis.
 - `HasOpenDivergence__c` (checkbox) marca divergência em aberto; é ligado na importação, permanece ligado ao iniciar conferência e só pode ser desligado ao rejeitar. Não usar status para contar divergência.
 - Comparação de pedido: quantidade deve ser igual; preço aceita tolerância de 2%; itens só de um lado são listados. O resultado fica em `PurchaseOrderCheck__c`.
+- `PurchaseOrder__c` e `PurchaseOrderCheck__c` são somente leitura no permission set; apenas `linkPurchaseOrder` grava esses campos, com update controlado.
 - Nada de callout no parser. Se um dia houver SEFAZ, será outro serviço.
 - Cuidado com heap e CPU do Apex: um XML de NF-e é grande; testar com fixture realista, sem carregar arquivo gigante.
 - LWC simples: upload, resultado do processamento e link para a nota. Sem componente genérico nem framework.

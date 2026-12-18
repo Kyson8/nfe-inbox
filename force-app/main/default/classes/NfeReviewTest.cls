@@ -278,14 +278,18 @@ private class NfeReviewTest {
         NfeReviewResult review = NfeInvoiceReviewService.getReview(invoiceId);
         System.assertEquals(200, review.purchaseOrderOptions.size());
         System.assertEquals(true, review.purchaseOrderOptionsTruncated);
-        System.assertEquals(
-            50,
-            NfeInvoiceReviewService.searchPurchaseOrders(invoiceId, 'PC-').size()
+        NfeOrderSearchResult search = NfeInvoiceReviewService.searchPurchaseOrders(
+            invoiceId,
+            'PC-'
         );
-        System.assertEquals(
-            0,
-            NfeInvoiceReviewService.searchPurchaseOrders(invoiceId, 'ZZZ').size()
+        System.assertEquals(50, search.options.size());
+        System.assertEquals(true, search.truncated);
+        NfeOrderSearchResult noResults = NfeInvoiceReviewService.searchPurchaseOrders(
+            invoiceId,
+            'ZZZ'
         );
+        System.assertEquals(0, noResults.options.size());
+        System.assertEquals(false, noResults.truncated);
     }
 
     @IsTest
@@ -973,6 +977,37 @@ private class NfeReviewTest {
                 WHERE Id = :highValue.invoiceId
             ];
             System.assertEquals('UnderReview', invoice.Status__c);
+
+            NfeInvoice__c lowInvoice = [
+                SELECT Id, Supplier__c
+                FROM NfeInvoice__c
+                WHERE Id = :imported.invoiceId
+            ];
+            PurchaseOrder__c order = new PurchaseOrder__c(
+                Supplier__c = lowInvoice.Supplier__c,
+                Status__c = 'Open',
+                TotalAmount__c = 60
+            );
+            insert order;
+            NfeReviewResult linked = NfeInvoiceReviewService.linkPurchaseOrder(
+                imported.invoiceId,
+                order.Id
+            );
+            System.assertEquals(order.Id, linked.purchaseOrderId);
+
+            NfeInvoice__c forged = [
+                SELECT Id, PurchaseOrderCheck__c
+                FROM NfeInvoice__c
+                WHERE Id = :imported.invoiceId
+            ];
+            forged.PurchaseOrderCheck__c = 'Conferência conforme';
+            Boolean orderFieldBlocked = false;
+            try {
+                update forged;
+            } catch (DmlException e) {
+                orderFieldBlocked = true;
+            }
+            System.assert(orderFieldBlocked, 'Campos do pedido não devem ser editáveis diretamente.');
 
             review = NfeInvoiceReviewService.approveInvoice(imported.invoiceId);
             System.assertEquals('Approved', review.status);

@@ -242,6 +242,11 @@
                                             Nenhum pedido encontrado com esse nome.
                                         </p>
                                     </template>
+                                    <template lwc:if={orderSearchTruncated}>
+                                        <p class="muted slds-text-body_small slds-m-top_x-small">
+                                            Mostrando os 50 primeiros pedidos. Refine a busca pelo nome.
+                                        </p>
+                                    </template>
                                     <template lwc:if={review.purchaseOrderOptionsTruncated}>
                                         <p class="muted slds-text-body_small slds-m-top_x-small">
                                             Mostrando os 200 pedidos mais recentes. Use a busca pelo nome para encontrar outros.

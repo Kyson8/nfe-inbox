@@ -37,6 +37,12 @@ pelos exemplos). Antes de importar XMLs reais, troque em **Setup → Custom Meta
 Inbox Settings → Manage Records → Default** pelo CNPJ da sua empresa. A importação rejeita uma
 NF-e cujo `dest/CNPJ` seja diferente do configurado.
 
+> **Atenção:** o registro `Default` está versionado no repositório. Um novo
+> `sf project deploy start --source-dir force-app` sobrescreve o CNPJ configurado de volta para
+> `11222333000181`. Reaplique o valor depois de cada deploy (ou remova o registro do seu fluxo de
+> deploy). Depois de trocar para o CNPJ real, os XMLs de exemplo deixam de ser aceitos — use um XML
+> próprio ou ajuste o `<dest>` deles.
+
 ### Na UI
 
 1. **Iniciador de Aplicativos → Importar NF-e**
@@ -84,6 +90,7 @@ sf org open --target-org nfe-de --path lightning/n/Importar_NFe
 - Os campos importados da NF-e e os itens ficam imutáveis; uma nota Aprovada ou Rejeitada fica bloqueada para qualquer edição.
 - Notas entram somente pela importação do XML; a criação manual e a edição dos itens depois da decisão ficam bloqueadas.
 - A **conferência com pedido de compra** compara código do produto, quantidade e preço unitário (tolerância de 2%). Ela é um aviso amarelo: não altera o status nem bloqueia a aprovação.
+- O vínculo e o resultado da conferência do pedido são gravados pelo botão **Vincular e conferir**; `PurchaseOrder__c` e `PurchaseOrderCheck__c` não são editáveis diretamente pelo usuário do inbox.
 - Depois de aprovada ou rejeitada, a nota fica bloqueada para edição, inclusive do pedido de compra e dos campos de auditoria.
 
 Para testar, crie um **Pedido de Compra** na aba própria, com o mesmo fornecedor e os itens. Na nota, escolha o pedido em **Conferência com pedido de compra** e clique em **Vincular e conferir**. Compras com frete, desconto ou quantidade diferentes do pedido aparecem detalhadas na mensagem.

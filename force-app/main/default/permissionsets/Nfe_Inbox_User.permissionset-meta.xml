@@ -116,12 +116,12 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>NfeInvoice__c.PurchaseOrder__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>NfeInvoice__c.PurchaseOrderCheck__c</field>
         <readable>true</readable>
     </fieldPermissions>

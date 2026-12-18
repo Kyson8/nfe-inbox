@@ -45,7 +45,7 @@ public with sharing class NfeInvoiceReviewController {
     }
 
     @AuraEnabled
-    public static List<NfeOption> searchPurchaseOrders(Id invoiceId, String term) {
+    public static NfeOrderSearchResult searchPurchaseOrders(Id invoiceId, String term) {
         try {
             return NfeInvoiceReviewService.searchPurchaseOrders(invoiceId, term);
         } catch (Exception e) {

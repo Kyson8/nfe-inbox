@@ -1,6 +1,11 @@
 @IsTest
 public class NfeXmlTestData {
-    public static final String COMPANY_CNPJ = '11222333000181';
+    public static String companyCnpj() {
+        NfeInboxSettings__mdt settings = NfeInboxSettings__mdt.getInstance('Default');
+        return settings == null
+            ? ''
+            : settings.CompanyCNPJ__c.replaceAll('[^0-9]', '');
+    }
 
     public static String buildXml(
         String key,
@@ -22,7 +27,7 @@ public class NfeXmlTestData {
             '<dhEmi>2026-12-17T10:00:00-03:00</dhEmi></ide>' +
             '<emit><CNPJ>12345678000195</CNPJ><xNome>Fornecedor Exemplo Ltda</xNome></emit>' +
             '<dest><CNPJ>' +
-            COMPANY_CNPJ +
+            companyCnpj() +
             '</CNPJ></dest>' +
             '<det nItem="1"><prod><cProd>SKU-001</cProd><xProd>Papel A4</xProd>' +
             '<NCM>48025590</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>2.0000</qCom>' +

@@ -19,6 +19,7 @@ export default class NfeInvoiceReview extends LightningElement {
     selectedPurchaseOrderId = '';
     orderSearchTerm = '';
     orderSearchResults = null;
+    orderSearchTruncated = false;
     isSearchingOrders = false;
 
     connectedCallback() {
@@ -183,10 +184,12 @@ export default class NfeInvoiceReview extends LightningElement {
         this.isSearchingOrders = true;
         this.errorMessage = '';
         try {
-            this.orderSearchResults = await searchPurchaseOrders({
+            const result = await searchPurchaseOrders({
                 invoiceId: this.recordId,
                 term: this.orderSearchTerm
             });
+            this.orderSearchResults = result.options;
+            this.orderSearchTruncated = result.truncated;
             this.selectedPurchaseOrderId = '';
         } catch (error) {
             this.errorMessage = this.extractErrorMessage(error);
@@ -198,6 +201,7 @@ export default class NfeInvoiceReview extends LightningElement {
     handleClearOrderSearch() {
         this.orderSearchTerm = '';
         this.orderSearchResults = null;
+        this.orderSearchTruncated = false;
         this.selectedPurchaseOrderId = '';
     }
 
