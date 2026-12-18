@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>OpenDivergence_OnlyClearedOnReject</fullName>
+    <active>true</active>
+    <description>Divergência em aberto só pode ser desmarcada quando a NF-e for rejeitada.</description>
+    <errorConditionFormula>AND(NOT(ISNEW()), ISCHANGED(HasOpenDivergence__c), NOT(AND(PRIORVALUE(HasOpenDivergence__c), NOT(HasOpenDivergence__c), ISPICKVAL(Status__c, "Rejected"))))</errorConditionFormula>
+    <errorMessage>O indicador de divergência só pode ser desmarcado ao rejeitar a NF-e.</errorMessage>
+</ValidationRule>

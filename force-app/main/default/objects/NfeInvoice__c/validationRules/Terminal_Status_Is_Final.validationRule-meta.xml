@@ -2,7 +2,7 @@
 <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Terminal_Status_Is_Final</fullName>
     <active>true</active>
-    <description>Uma NF-e aprovada ou rejeitada não pode ser reaberta para outro status.</description>
-    <errorConditionFormula>AND(NOT(ISNEW()), ISCHANGED(Status__c), OR(ISPICKVAL(PRIORVALUE(Status__c), "Approved"), ISPICKVAL(PRIORVALUE(Status__c), "Rejected")))</errorConditionFormula>
-    <errorMessage>Uma NF-e aprovada ou rejeitada não pode voltar a outro status.</errorMessage>
+    <description>Uma NF-e aprovada ou rejeitada fica bloqueada para qualquer edição.</description>
+    <errorConditionFormula>AND(NOT(ISNEW()), OR(ISPICKVAL(PRIORVALUE(Status__c), "Approved"), ISPICKVAL(PRIORVALUE(Status__c), "Rejected")))</errorConditionFormula>
+    <errorMessage>Uma NF-e aprovada ou rejeitada não pode ser alterada.</errorMessage>
 </ValidationRule>

@@ -60,9 +60,9 @@ O XML de exemplo é fictício. A lista das notas fica na aba **Notas Fiscais NF-
 - **Rejeitar** exige motivo e só aparece depois de iniciar a conferência.
 - Acima de R$ 5.000,00 a aprovação exige a custom permission `Nfe_Inbox_Diretoria` (permission set `Nfe_Inbox_Diretor`).
 - As mesmas regras são validadas no banco por validation rules — valem também para edição em massa, API e Data Loader.
-- O total e o motivo da divergência vêm da importação e ficam imutáveis; uma nota Aprovada ou Rejeitada não pode ser reaberta.
+- O total e o motivo da divergência vêm da importação e ficam imutáveis; uma nota Aprovada ou Rejeitada não pode ser reaberta nem editada.
 - A **conferência com pedido de compra** compara código do produto, quantidade e preço unitário (tolerância de 2%). Ela é um aviso amarelo: não altera o status nem bloqueia a aprovação.
-- Depois de aprovada ou rejeitada, a nota não pode trocar de pedido de compra.
+- Depois de aprovada ou rejeitada, a nota fica bloqueada para edição, inclusive do pedido de compra e dos campos de auditoria.
 
 Para testar, crie um **Pedido de Compra** na aba própria, com o mesmo fornecedor e os itens. Na nota, escolha o pedido em **Conferência com pedido de compra** e clique em **Vincular e conferir**. Compras com frete, desconto ou quantidade diferentes do pedido aparecem detalhadas na mensagem.
 
@@ -89,7 +89,7 @@ Cobrem importação, idempotência, fornecedor, divergência, validação da cha
 anexo XML, aprovação, rejeição, alçada por valor, bloqueio de edição direta, comparação com pedido,
 painel, handler de e-mail e importação por usuário padrão com o permission set.
 
-Última execução local: **32 testes passando, 92% de cobertura**.
+Última execução local: **34 testes passando, 92% de cobertura**.
 
 ## Estrutura
 

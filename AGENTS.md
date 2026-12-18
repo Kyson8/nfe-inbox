@@ -56,8 +56,8 @@ Rótulos e mensagens em pt-BR; API names em inglês. Ajustes de modelagem são b
 - Recebida e Com divergência só entram em Em conferência; Aprovar e Rejeitar só ficam disponíveis nesse estado. A divergência bloqueia a aprovação, mas permite a rejeição.
 - Aprovação acima de R$ 5.000,00 exige `FeatureManagement.checkPermission('Nfe_Inbox_Diretoria')` (permission set `Nfe_Inbox_Diretor`).
 - As transições de status também são protegidas por validation rules no objeto, para edição direta/API não pular o fluxo nem a alçada.
-- `TotalAmount__c` e `DivergenceReason__c` são definidos na importação e ficam imutáveis; `Approved` e `Rejected` são status finais.
-- `HasOpenDivergence__c` (checkbox) marca divergência em aberto; é ligado na importação, permanece ligado ao iniciar conferência e é desligado na rejeição. Não usar status para contar divergência.
+- `TotalAmount__c` e `DivergenceReason__c` são definidos na importação e ficam imutáveis; `Approved` e `Rejected` são status finais e bloqueiam qualquer edição na nota.
+- `HasOpenDivergence__c` (checkbox) marca divergência em aberto; é ligado na importação, permanece ligado ao iniciar conferência e só pode ser desligado ao rejeitar. Não usar status para contar divergência.
 - Comparação de pedido: quantidade deve ser igual; preço aceita tolerância de 2%; itens só de um lado são listados. O resultado fica em `PurchaseOrderCheck__c`.
 - Nada de callout no parser. Se um dia houver SEFAZ, será outro serviço.
 - Cuidado com heap e CPU do Apex: um XML de NF-e é grande; testar com fixture realista, sem carregar arquivo gigante.
@@ -92,7 +92,7 @@ sf apex run test --tests NfeInboxTest --tests NfeReviewTest --result-format huma
 ## Status
 
 Implementado e implantado na Developer Edition de desenvolvimento. Testes Apex: `NfeInboxTest` e
-`NfeReviewTest` (32 testes, 92% de cobertura na última execução). A aprovação por alçada usa custom
+`NfeReviewTest` (34 testes, 92% de cobertura na última execução). A aprovação por alçada usa custom
 permission; o Email Service precisa ser criado no Setup para o handler de e-mail receber mensagens.
 Os testes incluem um usuário padrão com `Nfe_Inbox_User`; as classes estão em API 68, que aplica
 user mode por padrão. O permission set não dá exclusão aos objetos do fluxo.

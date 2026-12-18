@@ -465,6 +465,66 @@ private class NfeReviewTest {
     }
 
     @IsTest
+    static void decidedInvoiceCannotChangeAuditOrPurchaseOrder() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoiceReviewService.startReview(invoiceId);
+        NfeInvoiceReviewService.approveInvoice(invoiceId);
+        NfeInvoice__c invoice = [
+            SELECT Id, Status__c, ApprovedBy__c, Supplier__c, PurchaseOrder__c
+            FROM NfeInvoice__c
+            WHERE Id = :invoiceId
+        ];
+        PurchaseOrder__c order = createOrder(invoice.Supplier__c);
+        invoice.PurchaseOrder__c = order.Id;
+        invoice.ApprovedBy__c = null;
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Uma NF-e decidida não deve aceitar nenhuma edição.');
+
+        NfeInvoice__c reloaded = [
+            SELECT Id, Status__c, ApprovedBy__c, PurchaseOrder__c
+            FROM NfeInvoice__c
+            WHERE Id = :invoiceId
+        ];
+        System.assertEquals('Approved', reloaded.Status__c);
+        System.assertNotEquals(null, reloaded.ApprovedBy__c);
+        System.assertEquals(null, reloaded.PurchaseOrder__c);
+    }
+
+    @IsTest
+    static void openDivergenceFlagCannotBeClearedBeforeReject() {
+        String divergentXml = NfeXmlTestData.buildXml(
+            KEY_A, '1234', '12.00', '60.00', '60.00', KEY_A
+        );
+        Id invoiceId = NfeInvoiceService.importXml(divergentXml, 'divergente.xml').invoiceId;
+        NfeInvoiceReviewService.startReview(invoiceId);
+        NfeInvoice__c invoice = [
+            SELECT Id, HasOpenDivergence__c
+            FROM NfeInvoice__c
+            WHERE Id = :invoiceId
+        ];
+        invoice.HasOpenDivergence__c = false;
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Desmarcar divergência em aberto exige rejeição.');
+        System.assertEquals(
+            true,
+            [SELECT HasOpenDivergence__c FROM NfeInvoice__c WHERE Id = :invoiceId]
+            .HasOpenDivergence__c
+        );
+    }
+
+    @IsTest
     static void directEditCannotRejectWithoutReason() {
         Id invoiceId = importValidInvoice();
         NfeInvoiceReviewService.startReview(invoiceId);
