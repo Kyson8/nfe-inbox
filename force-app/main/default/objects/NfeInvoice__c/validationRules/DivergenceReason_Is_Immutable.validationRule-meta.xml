@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>DivergenceReason_Is_Immutable</fullName>
+    <active>true</active>
+    <description>O motivo de divergência vem da importação e não pode ser apagado nem editado.</description>
+    <errorConditionFormula>AND(NOT(ISNEW()), ISCHANGED(DivergenceReason__c))</errorConditionFormula>
+    <errorMessage>O motivo de divergência é definido na importação e não pode ser alterado.</errorMessage>
+</ValidationRule>

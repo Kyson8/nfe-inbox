@@ -22,7 +22,7 @@ public with sharing class NfeDashboardController {
                 TotalAmount__c,
                 ApprovedAt__c,
                 CreatedDate,
-                DivergenceReason__c
+                HasOpenDivergence__c
             FROM NfeInvoice__c
             ORDER BY CreatedDate DESC
             LIMIT 5000
@@ -38,10 +38,11 @@ public with sharing class NfeDashboardController {
             data.totalCount++;
             data.totalAmount += amount;
 
-            if (invoice.Status__c == 'Received' || invoice.Status__c == 'UnderReview') {
-                data.pendingCount++;
-                data.pendingAmount += amount;
-            } else if (invoice.Status__c == 'WithDivergence') {
+            if (invoice.Status__c == 'Approved') {
+                data.approvedCount++;
+            } else if (invoice.Status__c == 'Rejected') {
+                data.rejectedCount++;
+            } else if (invoice.HasOpenDivergence__c) {
                 data.divergentCount++;
                 if (data.recentDivergences.size() < 5) {
                     data.recentDivergences.add(
@@ -50,10 +51,9 @@ public with sharing class NfeDashboardController {
                         (invoice.Supplier__r == null ? 'Sem fornecedor' : invoice.Supplier__r.Name)
                     );
                 }
-            } else if (invoice.Status__c == 'Approved') {
-                data.approvedCount++;
-            } else if (invoice.Status__c == 'Rejected') {
-                data.rejectedCount++;
+            } else if (invoice.Status__c == 'Received' || invoice.Status__c == 'UnderReview') {
+                data.pendingCount++;
+                data.pendingAmount += amount;
             }
 
             if (invoice.ApprovedAt__c != null) {

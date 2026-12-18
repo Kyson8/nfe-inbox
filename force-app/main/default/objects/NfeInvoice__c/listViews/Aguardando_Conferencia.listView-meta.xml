@@ -23,5 +23,10 @@
         <operation>notEqual</operation>
         <value>Rejected</value>
     </filters>
+    <filters>
+        <field>HasOpenDivergence__c</field>
+        <operation>equals</operation>
+        <value>0</value>
+    </filters>
     <label>Aguardando conferência</label>
 </ListView>

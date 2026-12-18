@@ -27,6 +27,11 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
+        <field>NfeInvoice__c.HasOpenDivergence__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>NfeInvoice__c.IssueDate__c</field>
         <readable>true</readable>
     </fieldPermissions>

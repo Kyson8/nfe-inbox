@@ -43,6 +43,7 @@ public with sharing class NfeInvoiceService {
         invoice.Status__c = 'Received';
         if (isDivergent) {
             invoice.Status__c = 'WithDivergence';
+            invoice.HasOpenDivergence__c = true;
             invoice.DivergenceReason__c =
                 'A soma dos itens (' +
                 itemsSum.setScale(2) +

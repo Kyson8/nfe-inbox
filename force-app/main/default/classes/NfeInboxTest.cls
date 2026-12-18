@@ -3,50 +3,8 @@ private class NfeInboxTest {
     private static final String KEY_A = '35261212345678000195550010000012341123456785';
     private static final String KEY_B = '35261212345678000195550010000012351876543216';
 
-    private static String buildXml(
-        String key,
-        String nfeNumber,
-        String item2Value,
-        String productsTotal,
-        String totalNf,
-        String protocolKey
-    ) {
-        String xml =
-            '<?xml version="1.0" encoding="UTF-8"?>' +
-            '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">' +
-            '<NFe><infNFe Id="NFe' +
-            key +
-            '" versao="4.00">' +
-            '<ide><mod>55</mod><nNF>' +
-            nfeNumber +
-            '</nNF><serie>1</serie>' +
-            '<dhEmi>2026-12-17T10:00:00-03:00</dhEmi></ide>' +
-            '<emit><CNPJ>12345678000195</CNPJ><xNome>Fornecedor Exemplo Ltda</xNome></emit>' +
-            '<det nItem="1"><prod><cProd>SKU-001</cProd><xProd>Papel A4</xProd>' +
-            '<NCM>48025590</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>2.0000</qCom>' +
-            '<vUnCom>25.00</vUnCom><vProd>50.00</vProd></prod></det>' +
-            '<det nItem="2"><prod><cProd>SKU-002</cProd><xProd>Caneta Azul</xProd>' +
-            '<NCM>96081000</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>10.0000</qCom>' +
-            '<vUnCom>1.00</vUnCom><vProd>' +
-            item2Value +
-            '</vProd></prod></det>' +
-            '<total><ICMSTot><vProd>' +
-            productsTotal +
-            '</vProd><vNF>' +
-            totalNf +
-            '</vNF></ICMSTot></total>' +
-            '</infNFe></NFe>';
-        if (String.isNotBlank(protocolKey)) {
-            xml +=
-                '<protNFe versao="4.00"><infProt><chNFe>' +
-                protocolKey +
-                '</chNFe><cStat>100</cStat></infProt></protNFe>';
-        }
-        return xml + '</nfeProc>';
-    }
-
     private static String validXml() {
-        return buildXml(KEY_A, '1234', '10.00', '60.00', '60.00', KEY_A);
+        return NfeXmlTestData.buildXml(KEY_A, '1234', '10.00', '60.00', '60.00', KEY_A);
     }
 
     private static void assertParserError(String xml, String expectedFragment) {
@@ -183,7 +141,9 @@ private class NfeInboxTest {
 
     @IsTest
     static void flagsItemTotalDivergence() {
-        String divergentXml = buildXml(KEY_A, '1234', '12.00', '60.00', '60.00', KEY_A);
+        String divergentXml = NfeXmlTestData.buildXml(
+            KEY_A, '1234', '12.00', '60.00', '60.00', KEY_A
+        );
         NfeImportResult result = NfeInvoiceService.importXml(divergentXml, 'divergente.xml');
 
         System.assertEquals('WithDivergence', result.status);
@@ -219,7 +179,7 @@ private class NfeInboxTest {
 
     @IsTest
     static void controllerImportsSecondValidInvoice() {
-        String xml = buildXml(KEY_B, '1235', '10.00', '60.00', '60.00', KEY_B);
+        String xml = NfeXmlTestData.buildXml(KEY_B, '1235', '10.00', '60.00', '60.00', KEY_B);
         NfeImportResult result = NfeInvoiceController.importXml(xml, 'controlador.xml');
         System.assertEquals('Received', result.status);
         System.assertEquals(2, result.itemCount);
@@ -228,7 +188,9 @@ private class NfeInboxTest {
     @IsTest
     static void rejectsInvalidCheckDigit() {
         String badKey = KEY_A.substring(0, 43) + '9';
-        String xml = buildXml(badKey, '1234', '10.00', '60.00', '60.00', badKey);
+        String xml = NfeXmlTestData.buildXml(
+            badKey, '1234', '10.00', '60.00', '60.00', badKey
+        );
         assertParserError(xml, 'Dígito verificador');
     }
 
@@ -240,7 +202,9 @@ private class NfeInboxTest {
 
     @IsTest
     static void rejectsProtocolKeyMismatch() {
-        String xml = buildXml(KEY_A, '1234', '10.00', '60.00', '60.00', KEY_B);
+        String xml = NfeXmlTestData.buildXml(
+            KEY_A, '1234', '10.00', '60.00', '60.00', KEY_B
+        );
         assertParserError(xml, 'protocolo');
     }
 

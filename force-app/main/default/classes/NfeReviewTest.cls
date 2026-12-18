@@ -1,47 +1,10 @@
 @IsTest
 private class NfeReviewTest {
     private static final String KEY_A = '35261212345678000195550010000012341123456785';
-
-    private static String buildXml(
-        String key,
-        String nfeNumber,
-        String item2Value,
-        String productsTotal,
-        String totalNf
-    ) {
-        return
-            '<?xml version="1.0" encoding="UTF-8"?>' +
-            '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">' +
-            '<NFe><infNFe Id="NFe' +
-            key +
-            '" versao="4.00">' +
-            '<ide><mod>55</mod><nNF>' +
-            nfeNumber +
-            '</nNF><serie>1</serie>' +
-            '<dhEmi>2026-12-17T10:00:00-03:00</dhEmi></ide>' +
-            '<emit><CNPJ>12345678000195</CNPJ><xNome>Fornecedor Exemplo Ltda</xNome></emit>' +
-            '<det nItem="1"><prod><cProd>SKU-001</cProd><xProd>Papel A4</xProd>' +
-            '<NCM>48025590</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>2.0000</qCom>' +
-            '<vUnCom>25.00</vUnCom><vProd>50.00</vProd></prod></det>' +
-            '<det nItem="2"><prod><cProd>SKU-002</cProd><xProd>Caneta Azul</xProd>' +
-            '<NCM>96081000</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>10.0000</qCom>' +
-            '<vUnCom>1.00</vUnCom><vProd>' +
-            item2Value +
-            '</vProd></prod></det>' +
-            '<total><ICMSTot><vProd>' +
-            productsTotal +
-            '</vProd><vNF>' +
-            totalNf +
-            '</vNF></ICMSTot></total>' +
-            '</infNFe></NFe>' +
-            '<protNFe versao="4.00"><infProt><chNFe>' +
-            key +
-            '</chNFe><cStat>100</cStat></infProt></protNFe>' +
-            '</nfeProc>';
-    }
+    private static final String KEY_B = '35261212345678000195550010000012351876543216';
 
     private static String validXml() {
-        return buildXml(KEY_A, '1234', '10.00', '60.00', '60.00');
+        return NfeXmlTestData.buildXml(KEY_A, '1234', '10.00', '60.00', '60.00', KEY_A);
     }
 
     private static Id importValidInvoice() {
@@ -154,7 +117,9 @@ private class NfeReviewTest {
 
     @IsTest
     static void divergentInvoiceCannotBeApproved() {
-        String divergentXml = buildXml(KEY_A, '1234', '12.00', '60.00', '60.00');
+        String divergentXml = NfeXmlTestData.buildXml(
+            KEY_A, '1234', '12.00', '60.00', '60.00', KEY_A
+        );
         Id invoiceId = NfeInvoiceService.importXml(divergentXml, 'divergente.xml').invoiceId;
 
         NfeReviewResult review = NfeInvoiceReviewService.getReview(invoiceId);
@@ -298,6 +263,27 @@ private class NfeReviewTest {
     }
 
     @IsTest
+    static void startedDivergentInvoiceStaysInDivergentCount() {
+        String divergentXml = NfeXmlTestData.buildXml(
+            KEY_A, '1234', '12.00', '60.00', '60.00', KEY_A
+        );
+        Id invoiceId = NfeInvoiceService.importXml(divergentXml, 'divergente.xml').invoiceId;
+        NfeInvoiceReviewService.startReview(invoiceId);
+
+        NfeDashboardData data = NfeDashboardController.getData();
+        System.assertEquals(1, data.divergentCount);
+        System.assertEquals(0, data.pendingCount);
+        System.assertEquals(0, data.pendingAmount);
+        System.assertEquals(1, data.recentDivergences.size());
+
+        NfeInvoiceReviewService.rejectInvoice(invoiceId, 'Divergência de valores');
+        data = NfeDashboardController.getData();
+        System.assertEquals(1, data.rejectedCount);
+        System.assertEquals(0, data.divergentCount);
+        System.assertEquals(0, data.pendingCount);
+    }
+
+    @IsTest
     static void emailHandlerImportsXmlAttachment() {
         Messaging.InboundEmail email = new Messaging.InboundEmail();
         email.subject = 'NF-e para importação';
@@ -385,11 +371,12 @@ private class NfeReviewTest {
 
     @IsTest
     static void directEditCannotApproveWithDivergence() {
-        Id invoiceId = importValidInvoice();
+        String divergentXml = NfeXmlTestData.buildXml(
+            KEY_A, '1234', '12.00', '60.00', '60.00', KEY_A
+        );
+        Id invoiceId = NfeInvoiceService.importXml(divergentXml, 'divergente.xml').invoiceId;
         NfeInvoiceReviewService.startReview(invoiceId);
         NfeInvoice__c invoice = [SELECT Id, Status__c FROM NfeInvoice__c WHERE Id = :invoiceId];
-        invoice.DivergenceReason__c = 'Divergência registrada manualmente';
-        update invoice;
         invoice.Status__c = 'Approved';
 
         Boolean thrown = false;
@@ -401,6 +388,78 @@ private class NfeReviewTest {
         System.assert(thrown, 'Aprovar NF-e divergente deve ser bloqueado.');
         System.assertEquals(
             'UnderReview',
+            [SELECT Status__c FROM NfeInvoice__c WHERE Id = :invoiceId].Status__c
+        );
+    }
+
+    @IsTest
+    static void directEditCannotClearDivergence() {
+        String divergentXml = NfeXmlTestData.buildXml(
+            KEY_A, '1234', '12.00', '60.00', '60.00', KEY_A
+        );
+        Id invoiceId = NfeInvoiceService.importXml(divergentXml, 'divergente.xml').invoiceId;
+        NfeInvoice__c invoice = [
+            SELECT Id, DivergenceReason__c
+            FROM NfeInvoice__c
+            WHERE Id = :invoiceId
+        ];
+        invoice.DivergenceReason__c = null;
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Apagar o motivo da divergência deve ser bloqueado.');
+        System.assert(
+            String.isNotBlank(
+                [SELECT DivergenceReason__c FROM NfeInvoice__c WHERE Id = :invoiceId]
+                .DivergenceReason__c
+            )
+        );
+    }
+
+    @IsTest
+    static void directEditCannotChangeTotalAmount() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoice__c invoice = [
+            SELECT Id, Status__c, TotalAmount__c
+            FROM NfeInvoice__c
+            WHERE Id = :invoiceId
+        ];
+        invoice.TotalAmount__c = 6000;
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Alterar o total da NF-e deve ser bloqueado.');
+        System.assertEquals(
+            60.00,
+            [SELECT TotalAmount__c FROM NfeInvoice__c WHERE Id = :invoiceId].TotalAmount__c
+        );
+    }
+
+    @IsTest
+    static void directEditCannotReopenDecidedInvoice() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoiceReviewService.startReview(invoiceId);
+        NfeInvoiceReviewService.approveInvoice(invoiceId);
+        NfeInvoice__c invoice = [SELECT Id, Status__c FROM NfeInvoice__c WHERE Id = :invoiceId];
+        invoice.Status__c = 'Received';
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Reabrir uma NF-e aprovada deve ser bloqueado.');
+        System.assertEquals(
+            'Approved',
             [SELECT Status__c FROM NfeInvoice__c WHERE Id = :invoiceId].Status__c
         );
     }
@@ -447,7 +506,9 @@ private class NfeReviewTest {
 
     @IsTest
     static void keepsUnitPricePrecision() {
-        String xml = buildXml(KEY_A, '1234', '10.00', '11.00', '11.00');
+        String xml = NfeXmlTestData.buildXml(
+            KEY_A, '1234', '10.00', '11.00', '11.00', KEY_A
+        );
         xml = xml.replace('<qCom>2.0000</qCom>', '<qCom>3.0000</qCom>');
         xml = xml.replace('<vUnCom>25.00</vUnCom>', '<vUnCom>0.3333333333</vUnCom>');
         xml = xml.replace('<vProd>50.00</vProd>', '<vProd>1.00</vProd>');
@@ -467,7 +528,9 @@ private class NfeReviewTest {
     @IsTest
     static void duplicatePreviewUsesStoredValues() {
         NfeImportResult original = NfeInvoiceService.importXml(validXml(), 'original.xml');
-        String changed = buildXml(KEY_A, '9999', '20.00', '70.00', '70.00');
+        String changed = NfeXmlTestData.buildXml(
+            KEY_A, '9999', '20.00', '70.00', '70.00', KEY_A
+        );
 
         NfeImportResult preview = NfeInvoiceService.previewXml(changed);
         System.assertEquals(true, preview.duplicate);
@@ -533,13 +596,19 @@ private class NfeReviewTest {
             System.assertEquals('Received', review.status);
             review = NfeInvoiceReviewService.startReview(imported.invoiceId);
 
+            String highValueXml = NfeXmlTestData.buildXml(
+                KEY_B, '6000', '5950.00', '6000.00', '6000.00', KEY_B
+            );
+            NfeImportResult highValue = NfeInvoiceService.importXml(
+                highValueXml,
+                'standard-caro.xml'
+            );
+            NfeInvoiceReviewService.startReview(highValue.invoiceId);
             NfeInvoice__c invoice = [
                 SELECT Id, Status__c, TotalAmount__c
                 FROM NfeInvoice__c
-                WHERE Id = :imported.invoiceId
+                WHERE Id = :highValue.invoiceId
             ];
-            invoice.TotalAmount__c = 6000;
-            update invoice;
             invoice.Status__c = 'Approved';
             Boolean blocked = false;
             try {
@@ -548,15 +617,12 @@ private class NfeReviewTest {
                 blocked = true;
             }
             System.assert(blocked, 'Sem a permissão da diretoria, edição direta deve ser bloqueada.');
-
             invoice = [
                 SELECT Id, Status__c, TotalAmount__c
                 FROM NfeInvoice__c
-                WHERE Id = :imported.invoiceId
+                WHERE Id = :highValue.invoiceId
             ];
             System.assertEquals('UnderReview', invoice.Status__c);
-            invoice.TotalAmount__c = 60;
-            update invoice;
 
             review = NfeInvoiceReviewService.approveInvoice(imported.invoiceId);
             System.assertEquals('Approved', review.status);

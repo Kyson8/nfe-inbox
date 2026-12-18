@@ -26,7 +26,9 @@ public with sharing class NfeInvoiceReviewService {
             throw new NfeReviewException('Inicie a conferência antes de aprovar.');
         }
         if (!String.isBlank(invoice.DivergenceReason__c)) {
-            throw new NfeReviewException('Resolva a divergência de valores antes de aprovar.');
+            throw new NfeReviewException(
+                'Nota com divergência de valores: rejeite e peça uma NF-e corrigida ao fornecedor.'
+            );
         }
         if (
             invoice.TotalAmount__c > DIRECTOR_THRESHOLD &&
@@ -52,6 +54,7 @@ public with sharing class NfeInvoiceReviewService {
             throw new NfeReviewException('Inicie a conferência antes de rejeitar.');
         }
         invoice.Status__c = 'Rejected';
+        invoice.HasOpenDivergence__c = false;
         invoice.RejectionReason__c = reason.trim();
         invoice.ApprovedAt__c = null;
         invoice.ApprovedBy__c = null;
@@ -212,7 +215,7 @@ public with sharing class NfeInvoiceReviewService {
 
         if (invoice.Status__c == 'WithDivergence') {
             result.approvalMessage =
-                'Nota com divergência de valores. Inicie a conferência para rejeitar ou corrija a divergência antes de aprovar.';
+                'Nota com divergência de valores. Inicie a conferência para rejeitá-la; peça uma NF-e corrigida ao fornecedor.';
         } else if (needsDirector && !hasDirectorPermission) {
             result.approvalMessage =
                 'Valor acima de R$ 5.000,00: a aprovação exige a permissão da diretoria.';
@@ -221,7 +224,7 @@ public with sharing class NfeInvoiceReviewService {
             !String.isBlank(invoice.DivergenceReason__c)
         ) {
             result.approvalMessage =
-                'Existe divergência de valores. Resolva-a antes de aprovar.';
+                'Existe divergência de valores. Rejeite a nota e peça uma NF-e corrigida ao fornecedor.';
         } else {
             result.approvalMessage = '';
         }

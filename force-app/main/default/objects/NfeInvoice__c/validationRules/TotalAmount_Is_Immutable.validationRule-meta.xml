@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>TotalAmount_Is_Immutable</fullName>
+    <active>true</active>
+    <description>O valor total vem da NF-e e não pode ser alterado para burlar a alçada.</description>
+    <errorConditionFormula>AND(NOT(ISNEW()), ISCHANGED(TotalAmount__c))</errorConditionFormula>
+    <errorMessage>O valor total da NF-e é definido na importação e não pode ser alterado.</errorMessage>
+</ValidationRule>
