@@ -296,9 +296,12 @@ public with sharing class NfeInvoiceReviewService {
             }
             Decimal invoicePrice = invoicePriceByCode.get(code);
             Decimal orderPrice = orderPriceByCode.get(code);
-            if (invoicePrice != null && orderPrice != null && orderPrice != 0) {
-                Decimal percent = ((invoicePrice - orderPrice) / orderPrice) * 100;
-                if (absolute(percent) > PRICE_TOLERANCE_PERCENT) {
+            if (invoicePrice != null && orderPrice != null) {
+                Boolean priceDiffers = orderPrice == 0
+                    ? invoicePrice != 0
+                    : absolute(((invoicePrice - orderPrice) / orderPrice) * 100) >
+                      PRICE_TOLERANCE_PERCENT;
+                if (priceDiffers) {
                     issues.add(
                         'Preço diferente em ' +
                         code +

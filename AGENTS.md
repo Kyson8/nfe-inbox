@@ -51,12 +51,14 @@ Rótulos e mensagens em pt-BR; API names em inglês. Ajustes de modelagem são b
 - Usar Apex, LWC e Flow nativos. Sem bibliotecas externas. `with sharing` por padrão.
 - Parser em Apex usando DOM e o namespace `http://www.portalfiscal.inf.br/nfe`. Aceitar `<nfeProc>` e `<NFe>`.
 - Chave de acesso: 44 dígitos; validar o dígito verificador (módulo 11). Se houver `protNFe/infProt/chNFe`, ela tem que bater com `infNFe@Id`.
+- Se existir `protNFe`, o protocolo precisa ter `infProt/cStat = 100`; NF-e cancelada ou denegada é rejeitada.
 - Idempotência pela chave: sem duplicar nota nem criar Account repetida pelo CNPJ.
 - A divergência não descarta a nota: registra o motivo e deixa o status Com divergência. Só uma nota Em conferência, sem divergência, pode ser aprovada.
 - Recebida e Com divergência só entram em Em conferência; Aprovar e Rejeitar só ficam disponíveis nesse estado. A divergência bloqueia a aprovação, mas permite a rejeição.
 - Aprovação acima de R$ 5.000,00 exige `FeatureManagement.checkPermission('Nfe_Inbox_Diretoria')` (permission set `Nfe_Inbox_Diretor`).
 - As transições de status também são protegidas por validation rules no objeto, para edição direta/API não pular o fluxo nem a alçada.
 - `TotalAmount__c` e `DivergenceReason__c` são definidos na importação e ficam imutáveis; `Approved` e `Rejected` são status finais e bloqueiam qualquer edição na nota.
+- Só `NfeInvoiceService.importXml` cria `NfeInvoice__c`; a criação manual é bloqueada e o permission set não dá Create no objeto. Itens de nota Aprovada/Rejeitada também ficam bloqueados.
 - `HasOpenDivergence__c` (checkbox) marca divergência em aberto; é ligado na importação, permanece ligado ao iniciar conferência e só pode ser desligado ao rejeitar. Não usar status para contar divergência.
 - Comparação de pedido: quantidade deve ser igual; preço aceita tolerância de 2%; itens só de um lado são listados. O resultado fica em `PurchaseOrderCheck__c`.
 - Nada de callout no parser. Se um dia houver SEFAZ, será outro serviço.
@@ -92,7 +94,7 @@ sf apex run test --tests NfeInboxTest --tests NfeReviewTest --result-format huma
 ## Status
 
 Implementado e implantado na Developer Edition de desenvolvimento. Testes Apex: `NfeInboxTest` e
-`NfeReviewTest` (41 testes, 98% de cobertura na última execução). A aprovação por alçada usa custom
+`NfeReviewTest` (46 testes, 96% de cobertura na última execução). A aprovação por alçada usa custom
 permission; o Email Service precisa ser criado no Setup para o handler de e-mail receber mensagens.
 Os testes incluem um usuário padrão com `Nfe_Inbox_User`; as classes estão em API 68, que aplica
 user mode por padrão. O permission set não dá exclusão aos objetos do fluxo.

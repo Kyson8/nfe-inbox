@@ -53,8 +53,18 @@ public with sharing class NfeInvoiceService {
         }
 
         try {
-            insert invoice;
+            // Import controlado: usuários do inbox não têm Create no objeto para esconder "Novo".
+            insert as system invoice;
         } catch (DmlException e) {
+            NfeInvoice__c raced = findExisting(parsed.accessKey);
+            if (raced != null) {
+                NfeImportResult result = resultFromExisting(raced, fileName);
+                result.message =
+                    'Esta NF-e já foi importada como ' +
+                    raced.Name +
+                    '. Nenhum novo registro foi criado.';
+                return result;
+            }
             throw new NfeXmlParser.NfeXmlException(
                 'Não foi possível salvar a NF-e: ' + e.getDmlMessage(0)
             );
@@ -253,7 +263,20 @@ public with sharing class NfeInvoiceService {
             Name = parsed.supplierName,
             CNPJ__c = parsed.supplierCnpj
         );
-        insert supplier;
+        try {
+            insert supplier;
+        } catch (DmlException e) {
+            List<Account> raced = [
+                SELECT Id, Name
+                FROM Account
+                WHERE CNPJ__c = :parsed.supplierCnpj
+                LIMIT 1
+            ];
+            if (raced.isEmpty()) {
+                throw e;
+            }
+            return raced[0];
+        }
         return supplier;
     }
 

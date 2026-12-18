@@ -103,7 +103,7 @@ public with sharing class NfeDashboardController {
                 ' — ' +
                 supplierCount.get(bestName) +
                 ' nota(s) — R$ ' +
-                bestAmount.setScale(2)
+                String.valueOf(bestAmount.setScale(2)).replace('.', ',')
             );
             remaining.remove(bestName);
         }

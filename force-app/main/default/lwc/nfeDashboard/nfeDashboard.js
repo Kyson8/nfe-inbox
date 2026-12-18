@@ -6,11 +6,9 @@ export default class NfeDashboard extends LightningElement {
     supplierRows = [];
     divergenceRows = [];
     errorMessage = '';
-    loaded = false;
 
     @wire(getData)
     wiredData({ data, error }) {
-        this.loaded = true;
         if (data) {
             this.data = data;
             this.errorMessage = '';

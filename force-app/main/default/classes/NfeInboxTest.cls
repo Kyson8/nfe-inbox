@@ -201,6 +201,12 @@ private class NfeInboxTest {
     }
 
     @IsTest
+    static void rejectsUnauthorizedProtocol() {
+        String xml = validXml().replace('<cStat>100</cStat>', '<cStat>101</cStat>');
+        assertParserError(xml, 'não autorizada');
+    }
+
+    @IsTest
     static void rejectsProtocolKeyMismatch() {
         String xml = NfeXmlTestData.buildXml(
             KEY_A, '1234', '10.00', '60.00', '60.00', KEY_B

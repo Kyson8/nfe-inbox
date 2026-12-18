@@ -72,6 +72,17 @@ public with sharing class NfeXmlParser {
         if (String.isNotBlank(protocolKey) && protocolKey != inv.accessKey) {
             throw new NfeXmlException('A chave do protocolo não confere com a chave da NF-e.');
         }
+        Dom.XmlNode protNFe = child(root, 'protNFe');
+        if (protNFe != null) {
+            Dom.XmlNode infProt = child(protNFe, 'infProt');
+            String cStat = text(child(infProt, 'cStat'));
+            if (cStat != '100') {
+                throw new NfeXmlException(
+                    'NF-e não autorizada pela SEFAZ' +
+                    (String.isBlank(cStat) ? '.' : ' (cStat ' + cStat + ').')
+                );
+            }
+        }
 
         Dom.XmlNode ide = child(infNFe, 'ide');
         if (ide == null) {

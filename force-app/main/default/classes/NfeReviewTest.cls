@@ -226,6 +226,21 @@ private class NfeReviewTest {
     }
 
     @IsTest
+    static void purchaseOrderZeroPriceMustMatchZeroInvoicePrice() {
+        Id invoiceId = importValidInvoice();
+        Id supplierId = [SELECT Supplier__c FROM NfeInvoice__c WHERE Id = :invoiceId].Supplier__c;
+        PurchaseOrder__c order = createOrder(supplierId);
+        insert new List<PurchaseOrderItem__c>{
+            orderItem(order.Id, 'SKU-001', 2, 0),
+            orderItem(order.Id, 'SKU-002', 10, 1)
+        };
+
+        NfeReviewResult review = NfeInvoiceReviewService.linkPurchaseOrder(invoiceId, order.Id);
+        System.assert(review.purchaseOrderCheck.contains('Preço diferente em SKU-001'));
+        System.assert(review.purchaseOrderCheck.contains('nota R$ 25,00 x pedido R$ 0,00'));
+    }
+
+    @IsTest
     static void rejectsOrderFromAnotherSupplier() {
         Id invoiceId = importValidInvoice();
         Account other = new Account(Name = 'Outro Fornecedor', CNPJ__c = '98765432000199');
@@ -254,7 +269,8 @@ private class NfeReviewTest {
             Supplier__c = supplier.Id,
             Status__c = 'Received',
             TotalAmount__c = 6000,
-            ProductsTotal__c = 0
+            ProductsTotal__c = 0,
+            XmlFileName__c = 'teste.xml'
         );
         insert invoice;
 
@@ -336,6 +352,7 @@ private class NfeReviewTest {
         System.assert(data.averageApprovalHours >= 0);
         System.assertEquals(1, data.topSuppliers.size());
         System.assert(data.topSuppliers[0].contains('2 nota(s)'));
+        System.assert(data.topSuppliers[0].contains('R$ 120,00'));
     }
 
     @IsTest
@@ -425,6 +442,37 @@ private class NfeReviewTest {
     }
 
     @IsTest
+    static void emailHandlerRollsBackPartialImport() {
+        String longDescription = '';
+        for (Integer i = 0; i < 300; i++) {
+            longDescription += 'A';
+        }
+        String invalidItemXml = validXml().replace(
+            '<xProd>Papel A4</xProd>',
+            '<xProd>' + longDescription + '</xProd>'
+        );
+        Messaging.InboundEmail email = new Messaging.InboundEmail();
+        Messaging.InboundEmail.BinaryAttachment attachment =
+            new Messaging.InboundEmail.BinaryAttachment();
+        attachment.fileName = 'falha-parcial.xml';
+        attachment.body = Blob.valueOf(invalidItemXml);
+        email.binaryAttachments = new List<Messaging.InboundEmail.BinaryAttachment>{
+            attachment
+        };
+
+        NfeInboxEmailHandler handler = new NfeInboxEmailHandler();
+        Messaging.InboundEmailResult result = handler.handleInboundEmail(
+            email,
+            new Messaging.InboundEnvelope()
+        );
+        System.assertEquals(false, result.success);
+        System.assert(result.message.contains('1 erro(s)'));
+        System.assertEquals(0, [SELECT COUNT() FROM NfeInvoice__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM NfeInvoiceItem__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM Account]);
+    }
+
+    @IsTest
     static void directEditCannotSkipReview() {
         Id invoiceId = importValidInvoice();
         NfeInvoice__c invoice = [SELECT Id, Status__c FROM NfeInvoice__c WHERE Id = :invoiceId];
@@ -455,7 +503,8 @@ private class NfeReviewTest {
             AccessKey__c = '35261212345678000195550010000009991111122222',
             Supplier__c = supplier.Id,
             Status__c = 'Approved',
-            TotalAmount__c = 60
+            TotalAmount__c = 60,
+            XmlFileName__c = 'teste.xml'
         );
 
         Boolean thrown = false;
@@ -465,6 +514,66 @@ private class NfeReviewTest {
             thrown = true;
         }
         System.assert(thrown, 'Insert direto com status Aprovada deve ser bloqueado.');
+    }
+
+    @IsTest
+    static void manualInvoiceWithoutXmlIsBlocked() {
+        Account supplier = new Account(
+            Name = 'Fornecedor Teste',
+            CNPJ__c = '98765432000199'
+        );
+        insert supplier;
+        NfeInvoice__c invoice = new NfeInvoice__c(
+            AccessKey__c = '99991231234567800019555001000000000000000001',
+            Supplier__c = supplier.Id,
+            Status__c = 'Received'
+        );
+
+        Boolean thrown = false;
+        try {
+            insert invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Nota criada sem XML deve ser bloqueada.');
+        System.assertEquals(0, [SELECT COUNT() FROM NfeInvoice__c]);
+    }
+
+    @IsTest
+    static void finalInvoiceItemsAreLocked() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoiceReviewService.startReview(invoiceId);
+        NfeInvoiceReviewService.approveInvoice(invoiceId);
+        NfeInvoiceItem__c item = [
+            SELECT Id, Description__c
+            FROM NfeInvoiceItem__c
+            WHERE Invoice__c = :invoiceId
+            LIMIT 1
+        ];
+        item.Description__c = 'Alterado depois de aprovado';
+
+        Boolean updateBlocked = false;
+        try {
+            update item;
+        } catch (DmlException e) {
+            updateBlocked = true;
+        }
+        System.assert(updateBlocked, 'Item de nota aprovada não deve ser alterado.');
+
+        NfeInvoiceItem__c extra = new NfeInvoiceItem__c(
+            Invoice__c = invoiceId,
+            Description__c = 'Item inserido depois',
+            Quantity__c = 1,
+            UnitPrice__c = 1,
+            LineTotal__c = 1
+        );
+        Boolean insertBlocked = false;
+        try {
+            insert extra;
+        } catch (DmlException e) {
+            insertBlocked = true;
+        }
+        System.assert(insertBlocked, 'Item novo em nota aprovada não deve ser aceito.');
     }
 
     @IsTest
@@ -746,6 +855,7 @@ private class NfeReviewTest {
         );
 
         System.runAs(testUser) {
+            System.assertEquals(false, Schema.sObjectType.NfeInvoice__c.isCreateable());
             NfeImportResult imported = NfeInvoiceService.importXml(validXml(), 'standard.xml');
             System.assertEquals(false, imported.duplicate);
             System.assertNotEquals(null, imported.invoiceId);

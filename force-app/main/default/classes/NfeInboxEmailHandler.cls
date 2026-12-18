@@ -18,6 +18,7 @@ public with sharing class NfeInboxEmailHandler implements Messaging.InboundEmail
             if (!name.toLowerCase().endsWith('.xml')) {
                 continue;
             }
+            Savepoint checkpoint = Database.setSavepoint();
             try {
                 NfeImportResult importResult = NfeInvoiceService.importXml(
                     attachment.body.toString(),
@@ -29,6 +30,7 @@ public with sharing class NfeInboxEmailHandler implements Messaging.InboundEmail
                     imported++;
                 }
             } catch (Exception e) {
+                Database.rollback(checkpoint);
                 errors.add(name + ': ' + e.getMessage());
             }
         }

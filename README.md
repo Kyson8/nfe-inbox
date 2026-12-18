@@ -75,6 +75,7 @@ sf org open --target-org nfe-de --path lightning/n/Importar_NFe
 - Acima de R$ 5.000,00 a aprovação exige a custom permission `Nfe_Inbox_Diretoria` (permission set `Nfe_Inbox_Diretor`).
 - As mesmas regras são validadas no banco por validation rules — valem também para edição em massa, API e Data Loader.
 - O total e o motivo da divergência vêm da importação e ficam imutáveis; uma nota Aprovada ou Rejeitada não pode ser reaberta nem editada.
+- Notas entram somente pela importação do XML; a criação manual e a edição dos itens depois da decisão ficam bloqueadas.
 - A **conferência com pedido de compra** compara código do produto, quantidade e preço unitário (tolerância de 2%). Ela é um aviso amarelo: não altera o status nem bloqueia a aprovação.
 - Depois de aprovada ou rejeitada, a nota fica bloqueada para edição, inclusive do pedido de compra e dos campos de auditoria.
 
@@ -92,8 +93,10 @@ de aprovação, top fornecedores e as últimas notas divergentes.
 
 A classe `NfeInboxEmailHandler` implementa `Messaging.InboundEmailHandler`: para cada anexo `.xml`,
 chama o mesmo serviço de importação e devolve um resumo. Ela não vem ligada a um endereço: crie em
-**Configuração → Serviços de E-mail** um serviço que use essa classe Apex e divulgue o endereço
-gerado. Sem isso, o fluxo normal de upload continua sendo o caminho.
+**Configuração → Serviços de E-mail** um serviço que use essa classe Apex, escolha como usuário de
+execução (Run As User) alguém com o permission set `Nfe_Inbox_User`, restrinja os remetentes
+autorizados e divulgue o endereço gerado. As classes usam user mode: sem essas permissões a
+importação falha. Sem o serviço, o fluxo normal de upload continua sendo o caminho.
 
 ## Testes
 
@@ -105,7 +108,7 @@ Cobrem importação, idempotência, fornecedor, divergência, validação da cha
 anexo XML, aprovação, rejeição, alçada por valor, bloqueio de edição direta, comparação com pedido,
 painel, handler de e-mail e importação por usuário padrão com o permission set.
 
-Última execução local: **41 testes passando, 98% de cobertura**.
+Última execução local: **46 testes passando, 96% de cobertura**.
 
 ## Estrutura
 

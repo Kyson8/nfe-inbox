@@ -20,6 +20,7 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
     summary;
     shouldFocusResult = false;
     isDragging = false;
+    previewRequestId = 0;
 
     get hasSelectedFiles() {
         return this.selectedFiles.length > 0;
@@ -166,6 +167,8 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
     }
 
     async processFiles(rawFiles) {
+        this.previewRequestId++;
+        const requestId = this.previewRequestId;
         this.clearResults();
         this.errorMessage = '';
         this.preview = undefined;
@@ -206,21 +209,33 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
         if (accepted.length === 1) {
             this.fileName = accepted[0].name;
             this.fileSizeLabel = this.formatBytes(accepted[0].size);
-            await this.loadPreview(accepted[0]);
+            await this.loadPreview(accepted[0], requestId);
         }
     }
 
-    async loadPreview(file) {
+    async loadPreview(file, requestId) {
         this.isPreviewing = true;
         this.errorMessage = '';
         try {
             const xmlContent = await this.readFile(file);
-            this.preview = await previewXml({ xmlContent });
+            if (requestId !== this.previewRequestId) {
+                return;
+            }
+            const preview = await previewXml({ xmlContent });
+            if (requestId !== this.previewRequestId) {
+                return;
+            }
+            this.preview = preview;
         } catch (error) {
+            if (requestId !== this.previewRequestId) {
+                return;
+            }
             this.preview = undefined;
             this.errorMessage = this.extractErrorMessage(error);
         } finally {
-            this.isPreviewing = false;
+            if (requestId === this.previewRequestId) {
+                this.isPreviewing = false;
+            }
         }
     }
 
@@ -408,6 +423,7 @@ export default class NfeInvoiceUpload extends NavigationMixin(LightningElement) 
     }
 
     resetForm() {
+        this.previewRequestId++;
         this.selectedFiles = [];
         this.fileItems = [];
         this.fileName = '';

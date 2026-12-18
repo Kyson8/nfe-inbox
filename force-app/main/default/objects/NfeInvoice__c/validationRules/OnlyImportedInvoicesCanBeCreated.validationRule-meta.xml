@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>OnlyImportedInvoicesCanBeCreated</fullName>
+    <active>true</active>
+    <description>Uma NF-e só pode ser criada pela importação do XML original.</description>
+    <errorConditionFormula>AND(ISNEW(), ISBLANK(XmlFileName__c))</errorConditionFormula>
+    <errorMessage>Use a aba Importar NF-e para criar notas a partir do XML original.</errorMessage>
+</ValidationRule>
