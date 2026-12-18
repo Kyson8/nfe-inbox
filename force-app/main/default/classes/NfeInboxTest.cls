@@ -218,6 +218,102 @@ private class NfeInboxTest {
     }
 
     @IsTest
+    static void rejectsMissingGroupsAndInvalidKey() {
+        assertParserError(
+            '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"></nfeProc>',
+            'elemento NFe'
+        );
+        assertParserError(
+            '<NFe xmlns="http://www.portalfiscal.inf.br/nfe"></NFe>',
+            'grupo infNFe'
+        );
+        assertParserError(
+            NfeXmlTestData.buildXml('123', '1234', '10.00', '60.00', '60.00', null),
+            'Chave de acesso'
+        );
+
+        String noIde = validXml().replace(
+            '<ide><mod>55</mod><nNF>1234</nNF><serie>1</serie>' +
+            '<dhEmi>2026-12-17T10:00:00-03:00</dhEmi></ide>',
+            ''
+        );
+        assertParserError(noIde, 'grupo ide');
+
+        String noEmit = validXml().replace(
+            '<emit><CNPJ>12345678000195</CNPJ>' +
+            '<xNome>Fornecedor Exemplo Ltda</xNome></emit>',
+            ''
+        );
+        assertParserError(noEmit, 'emitente');
+    }
+
+    @IsTest
+    static void rejectsBlankOrMalformedFields() {
+        assertParserError(
+            validXml().replace(
+                '<xNome>Fornecedor Exemplo Ltda</xNome>',
+                '<xNome></xNome>'
+            ),
+            'razão social'
+        );
+        assertParserError(
+            validXml().replace('<CNPJ>12345678000195</CNPJ>', ''),
+            'CNPJ'
+        );
+        assertParserError(
+            validXml().replace('<xProd>Papel A4</xProd>', '<xProd></xProd>'),
+            'sem descrição'
+        );
+        assertParserError(
+            validXml().replace(
+                '<dhEmi>2026-12-17T10:00:00-03:00</dhEmi>',
+                '<dhEmi>data inválida</dhEmi>'
+            ),
+            'Data de emissão inválida'
+        );
+        assertParserError(
+            validXml().replace('<vNF>60.00</vNF>', '<vNF></vNF>'),
+            'valor total (vNF)'
+        );
+        assertParserError(
+            validXml().replace('<vNF>60.00</vNF>', '<vNF>abc</vNF>'),
+            'Valor numérico inválido'
+        );
+
+        NfeXmlParser.ParsedInvoice withoutDate = NfeXmlParser.parse(
+            validXml().replace(
+                '<dhEmi>2026-12-17T10:00:00-03:00</dhEmi>',
+                '<dhEmi></dhEmi>'
+            )
+        );
+        System.assertEquals(null, withoutDate.issueDate);
+    }
+
+    @IsTest
+    static void skipsDetWithoutProdAndRejectsEmptyItems() {
+        String withEmptyDet = validXml().replace(
+            '</infNFe>',
+            '<det nItem="3"></det></infNFe>'
+        );
+        System.assertEquals(2, NfeXmlParser.parse(withEmptyDet).items.size());
+
+        String xml = validXml();
+        String withoutItems =
+            xml.substring(0, xml.indexOf('<det nItem="1">')) +
+            xml.substring(xml.indexOf('<total>'));
+        assertParserError(withoutItems, 'não tem itens');
+    }
+
+    @IsTest
+    static void acceptsKeyWithZeroCheckDigit() {
+        String zeroDvKey = '35261212345678000195550010000012341123400020';
+        String xml = NfeXmlTestData.buildXml(
+            zeroDvKey, '1234', '10.00', '60.00', '60.00', zeroDvKey
+        );
+        System.assertEquals(zeroDvKey, NfeXmlParser.parse(xml).accessKey);
+    }
+
+    @IsTest
     static void acceptsBareNfeRoot() {
         String xml = validXml();
         Integer startIdx = xml.indexOf('<NFe>');
@@ -232,6 +328,10 @@ private class NfeInboxTest {
 
     @IsTest
     static void controllerSurfacesError() {
+        NfeImportResult preview = NfeInvoiceController.previewXml(validXml());
+        System.assertEquals(2, preview.itemCount);
+        System.assertEquals(false, preview.duplicate);
+
         Boolean thrown = false;
         try {
             NfeInvoiceController.importXml('<foo/>', 'invalido.xml');
@@ -239,5 +339,13 @@ private class NfeInboxTest {
             thrown = true;
         }
         System.assert(thrown, 'Controller deveria falhar para XML que não é NF-e.');
+
+        thrown = false;
+        try {
+            NfeInvoiceController.previewXml('<foo/>');
+        } catch (AuraHandledException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Preview deveria falhar para XML que não é NF-e.');
     }
 }

@@ -80,6 +80,22 @@ private class NfeReviewTest {
             thrown = true;
         }
         System.assert(thrown, 'Nota aprovada não deve aceitar rejeição.');
+
+        thrown = false;
+        try {
+            NfeInvoiceReviewService.startReview(invoiceId);
+        } catch (NfeInvoiceReviewService.NfeReviewException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Nota aprovada não deve iniciar conferência.');
+
+        thrown = false;
+        try {
+            NfeInvoiceReviewService.linkPurchaseOrder(invoiceId, UserInfo.getUserId());
+        } catch (NfeInvoiceReviewService.NfeReviewException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Nota aprovada não deve trocar de pedido.');
     }
 
     @IsTest
@@ -143,6 +159,15 @@ private class NfeReviewTest {
         System.assertEquals(false, review.canApprove);
         System.assertEquals(true, review.canReject);
 
+        Boolean approveBlocked = false;
+        try {
+            NfeInvoiceReviewService.approveInvoice(invoiceId);
+        } catch (NfeInvoiceReviewService.NfeReviewException e) {
+            approveBlocked = true;
+            System.assert(e.getMessage().contains('divergência'));
+        }
+        System.assert(approveBlocked, 'Nota divergente não deve ser aprovada.');
+
         review = NfeInvoiceReviewService.rejectInvoice(
             invoiceId,
             'Divergência de valores'
@@ -159,6 +184,15 @@ private class NfeReviewTest {
             orderItem(order.Id, 'SKU-001', 2, 25),
             orderItem(order.Id, 'SKU-002', 10, 1)
         };
+
+        Boolean missingOrderThrown = false;
+        try {
+            NfeInvoiceReviewService.linkPurchaseOrder(invoiceId, UserInfo.getUserId());
+        } catch (NfeInvoiceReviewService.NfeReviewException e) {
+            missingOrderThrown = true;
+            System.assert(e.getMessage().contains('não encontrado'));
+        }
+        System.assert(missingOrderThrown, 'Pedido inexistente deve falhar.');
 
         NfeReviewResult beforeLink = NfeInvoiceReviewService.getReview(invoiceId);
         System.assertEquals(1, beforeLink.purchaseOrderOptions.size());
@@ -284,6 +318,27 @@ private class NfeReviewTest {
     }
 
     @IsTest
+    static void dashboardCountsApprovalsAndSupplierTotals() {
+        NfeImportResult first = NfeInvoiceService.importXml(validXml(), 'a.xml');
+        String secondXml = NfeXmlTestData.buildXml(
+            KEY_B, '1235', '10.00', '60.00', '60.00', KEY_B
+        );
+        NfeInvoiceService.importXml(secondXml, 'b.xml');
+        NfeInvoiceReviewService.startReview(first.invoiceId);
+        NfeInvoiceReviewService.approveInvoice(first.invoiceId);
+
+        NfeDashboardData data = NfeDashboardController.getData();
+        System.assertEquals(2, data.totalCount);
+        System.assertEquals(1, data.approvedCount);
+        System.assertEquals(1, data.pendingCount);
+        System.assertEquals(120.00, data.totalAmount);
+        System.assertEquals(60.00, data.pendingAmount);
+        System.assert(data.averageApprovalHours >= 0);
+        System.assertEquals(1, data.topSuppliers.size());
+        System.assert(data.topSuppliers[0].contains('2 nota(s)'));
+    }
+
+    @IsTest
     static void emailHandlerImportsXmlAttachment() {
         Messaging.InboundEmail email = new Messaging.InboundEmail();
         email.subject = 'NF-e para importação';
@@ -324,6 +379,49 @@ private class NfeReviewTest {
         );
         System.assertEquals(false, result.success);
         System.assert(result.message.contains('Nenhum anexo XML'));
+    }
+
+    @IsTest
+    static void emailHandlerRejectsNonXmlAttachments() {
+        Messaging.InboundEmail email = new Messaging.InboundEmail();
+        Messaging.InboundEmail.BinaryAttachment attachment =
+            new Messaging.InboundEmail.BinaryAttachment();
+        attachment.fileName = 'nota.pdf';
+        attachment.body = Blob.valueOf('não é XML');
+        email.binaryAttachments = new List<Messaging.InboundEmail.BinaryAttachment>{
+            attachment
+        };
+
+        NfeInboxEmailHandler handler = new NfeInboxEmailHandler();
+        Messaging.InboundEmailResult result = handler.handleInboundEmail(
+            email,
+            new Messaging.InboundEnvelope()
+        );
+        System.assertEquals(false, result.success);
+        System.assert(result.message.contains('Nenhum anexo XML'));
+        System.assertEquals(0, [SELECT COUNT() FROM NfeInvoice__c]);
+    }
+
+    @IsTest
+    static void emailHandlerReportsInvalidXmlAttachment() {
+        Messaging.InboundEmail email = new Messaging.InboundEmail();
+        Messaging.InboundEmail.BinaryAttachment attachment =
+            new Messaging.InboundEmail.BinaryAttachment();
+        attachment.fileName = 'invalido.xml';
+        attachment.body = Blob.valueOf('<foo/>');
+        email.binaryAttachments = new List<Messaging.InboundEmail.BinaryAttachment>{
+            attachment
+        };
+
+        NfeInboxEmailHandler handler = new NfeInboxEmailHandler();
+        Messaging.InboundEmailResult result = handler.handleInboundEmail(
+            email,
+            new Messaging.InboundEnvelope()
+        );
+        System.assertEquals(false, result.success);
+        System.assert(result.message.contains('1 erro(s)'));
+        System.assert(result.message.contains('invalido.xml'));
+        System.assertEquals(0, [SELECT COUNT() FROM NfeInvoice__c]);
     }
 
     @IsTest

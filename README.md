@@ -105,7 +105,7 @@ Cobrem importação, idempotência, fornecedor, divergência, validação da cha
 anexo XML, aprovação, rejeição, alçada por valor, bloqueio de edição direta, comparação com pedido,
 painel, handler de e-mail e importação por usuário padrão com o permission set.
 
-Última execução local: **34 testes passando, 92% de cobertura**.
+Última execução local: **41 testes passando, 98% de cobertura**.
 
 ## Estrutura
 
