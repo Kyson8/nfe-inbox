@@ -30,5 +30,8 @@
         <type>AutoNumber</type>
     </nameField>
     <pluralLabel>Notas Fiscais NF-e</pluralLabel>
+    <searchLayouts>
+        <excludedStandardButtons>New</excludedStandardButtons>
+    </searchLayouts>
     <sharingModel>ReadWrite</sharingModel>
 </CustomObject>
