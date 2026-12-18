@@ -198,7 +198,7 @@
                                     <div class="po-controls slds-m-top_small">
                                         <lightning-combobox
                                             label="Pedido de compra"
-                                            options={review.purchaseOrderOptions}
+                                            options={purchaseOrderOptions}
                                             value={selectedPurchaseOrderId}
                                             onchange={handleOrderChange}
                                             placeholder="Selecione o pedido correspondente..."
@@ -214,6 +214,39 @@
                                     <p class="muted slds-text-body_small slds-m-top_x-small">
                                         Pedidos do mesmo fornecedor. Escolha o correspondente a esta NF-e.
                                     </p>
+                                    <div class="po-controls slds-m-top_small">
+                                        <lightning-input
+                                            type="search"
+                                            label="Buscar pedido por nome"
+                                            value={orderSearchTerm}
+                                            onchange={handleOrderSearchChange}
+                                            disabled={orderSearchBusy}
+                                        ></lightning-input>
+                                        <lightning-button
+                                            label="Buscar"
+                                            variant="neutral"
+                                            onclick={handleOrderSearch}
+                                            disabled={orderSearchDisabled}
+                                        ></lightning-button>
+                                        <template lwc:if={hasOrderSearch}>
+                                            <lightning-button
+                                                label="Limpar busca"
+                                                variant="neutral"
+                                                onclick={handleClearOrderSearch}
+                                                disabled={orderSearchBusy}
+                                            ></lightning-button>
+                                        </template>
+                                    </div>
+                                    <template lwc:if={orderSearchEmpty}>
+                                        <p class="muted slds-text-body_small slds-m-top_x-small">
+                                            Nenhum pedido encontrado com esse nome.
+                                        </p>
+                                    </template>
+                                    <template lwc:if={review.purchaseOrderOptionsTruncated}>
+                                        <p class="muted slds-text-body_small slds-m-top_x-small">
+                                            Mostrando os 200 pedidos mais recentes. Use a busca pelo nome para encontrar outros.
+                                        </p>
+                                    </template>
                                 </template>
                                 <template lwc:else>
                                     <p class="muted slds-text-body_small slds-m-top_x-small">

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ImportedInvoiceFields_Are_Immutable</fullName>
+    <active>true</active>
+    <description>Campos importados da NF-e não podem ser alterados depois do insert.</description>
+    <errorConditionFormula>AND(NOT(ISNEW()), OR(ISCHANGED(AccessKey__c), ISCHANGED(Supplier__c), ISCHANGED(SupplierCNPJ__c), ISCHANGED(Number__c), ISCHANGED(Series__c), ISCHANGED(IssueDate__c), ISCHANGED(ProductsTotal__c), ISCHANGED(XmlFileName__c)))</errorConditionFormula>
+    <errorMessage>Os campos importados da NF-e não podem ser alterados.</errorMessage>
+</ValidationRule>

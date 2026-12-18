@@ -2,7 +2,7 @@
 <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>FinalInvoiceItemsAreLocked</fullName>
     <active>true</active>
-    <description>Itens de uma NF-e aprovada ou rejeitada não podem ser criados nem alterados.</description>
-    <errorConditionFormula>OR(ISPICKVAL(Invoice__r.Status__c, "Approved"), ISPICKVAL(Invoice__r.Status__c, "Rejected"))</errorConditionFormula>
-    <errorMessage>Os itens de uma NF-e aprovada ou rejeitada não podem ser alterados.</errorMessage>
+    <description>Itens importados não podem ser alterados; itens também não podem ser criados após a nota entrar em um status final.</description>
+    <errorConditionFormula>OR(NOT(ISNEW()), ISPICKVAL(Invoice__r.Status__c, "Approved"), ISPICKVAL(Invoice__r.Status__c, "Rejected"))</errorConditionFormula>
+    <errorMessage>Os itens da NF-e são definidos na importação e não podem ser alterados.</errorMessage>
 </ValidationRule>

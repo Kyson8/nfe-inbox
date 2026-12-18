@@ -109,6 +109,29 @@ public with sharing class NfeXmlParser {
             throw new NfeXmlException('O emitente da NF-e não tem razão social.');
         }
 
+        Dom.XmlNode dest = child(infNFe, 'dest');
+        if (dest == null) {
+            throw new NfeXmlException('A NF-e não tem destinatário.');
+        }
+        String destinationCnpj = onlyDigits(text(child(dest, 'CNPJ')));
+        if (destinationCnpj.length() != 14) {
+            throw new NfeXmlException('O destinatário da NF-e não tem um CNPJ válido.');
+        }
+        NfeInboxSettings__mdt settings = NfeInboxSettings__mdt.getInstance('Default');
+        String companyCnpj = settings == null
+            ? ''
+            : onlyDigits(settings.CompanyCNPJ__c);
+        if (companyCnpj.length() != 14) {
+            throw new NfeXmlException(
+                'Configure o CNPJ da empresa em NfeInboxSettings.Default antes de importar NF-e.'
+            );
+        }
+        if (destinationCnpj != companyCnpj) {
+            throw new NfeXmlException(
+                'A NF-e foi emitida para outro destinatário (CNPJ ' + destinationCnpj + ').'
+            );
+        }
+
         Dom.XmlNode total = child(infNFe, 'total');
         Dom.XmlNode icmsTotal = child(total, 'ICMSTot');
         inv.totalAmount = parseDecimal(text(child(icmsTotal, 'vNF')), 'valor total (vNF)');

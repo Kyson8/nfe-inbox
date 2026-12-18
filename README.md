@@ -30,6 +30,13 @@ Opcional, para testar aprovação acima de R$ 5.000,00:
 sf org assign permset --name Nfe_Inbox_Diretor --target-org nfe-de
 ```
 
+### CNPJ da empresa
+
+O pacote cria `NfeInboxSettings.Default` com `CompanyCNPJ__c = 11222333000181` (fictício, usado
+pelos exemplos). Antes de importar XMLs reais, troque em **Setup → Custom Metadata Types → NF-e
+Inbox Settings → Manage Records → Default** pelo CNPJ da sua empresa. A importação rejeita uma
+NF-e cujo `dest/CNPJ` seja diferente do configurado.
+
 ### Na UI
 
 1. **Iniciador de Aplicativos → Importar NF-e**
@@ -37,7 +44,7 @@ sf org assign permset --name Nfe_Inbox_Diretor --target-org nfe-de
 3. Confira a prévia e clique em **Importar NF-e**
 4. Abra a nota e use **Conferência da NF-e** para iniciar a conferência, aprovar, rejeitar ou comparar com um pedido de compra
 
-O XML de exemplo é fictício. A lista das notas fica na aba **Notas Fiscais NF-e**.
+Os XMLs de exemplo são fictícios e endereçados à empresa de teste `11222333000181`. A lista das notas fica na aba **Notas Fiscais NF-e**.
 
 Para abrir a tela direto pela CLI:
 
@@ -74,7 +81,7 @@ sf org open --target-org nfe-de --path lightning/n/Importar_NFe
 - **Rejeitar** exige motivo e só aparece depois de iniciar a conferência.
 - Acima de R$ 5.000,00 a aprovação exige a custom permission `Nfe_Inbox_Diretoria` (permission set `Nfe_Inbox_Diretor`).
 - As mesmas regras são validadas no banco por validation rules — valem também para edição em massa, API e Data Loader.
-- O total e o motivo da divergência vêm da importação e ficam imutáveis; uma nota Aprovada ou Rejeitada não pode ser reaberta nem editada.
+- Os campos importados da NF-e e os itens ficam imutáveis; uma nota Aprovada ou Rejeitada fica bloqueada para qualquer edição.
 - Notas entram somente pela importação do XML; a criação manual e a edição dos itens depois da decisão ficam bloqueadas.
 - A **conferência com pedido de compra** compara código do produto, quantidade e preço unitário (tolerância de 2%). Ela é um aviso amarelo: não altera o status nem bloqueia a aprovação.
 - Depois de aprovada ou rejeitada, a nota fica bloqueada para edição, inclusive do pedido de compra e dos campos de auditoria.
@@ -104,11 +111,11 @@ importação falha. Sem o serviço, o fluxo normal de upload continua sendo o ca
 sf apex run test --tests NfeInboxTest --tests NfeReviewTest --result-format human --wait 10 --target-org nfe-de --code-coverage
 ```
 
-Cobrem importação, idempotência, fornecedor, divergência, validação da chave e do protocolo, prévia,
+Cobrem importação, idempotência, fornecedor, destinatário, divergência, validação da chave e do protocolo, prévia,
 anexo XML, aprovação, rejeição, alçada por valor, bloqueio de edição direta, comparação com pedido,
 painel, handler de e-mail e importação por usuário padrão com o permission set.
 
-Última execução local: **46 testes passando, 96% de cobertura**.
+Última execução local: **50 testes passando, 96% de cobertura**.
 
 ## Estrutura
 

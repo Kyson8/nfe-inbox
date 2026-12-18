@@ -2,6 +2,8 @@
 
 Todos os arquivos são fictícios, usam o mesmo fornecedor de exemplo
 (`Fornecedor Exemplo Ltda`, CNPJ `12345678000195`) e têm chaves de acesso próprias e válidas.
+O destinatário de todos é a `Empresa Exemplo Ltda`, CNPJ `11222333000181`, que é o valor padrão
+de `NfeInboxSettings.Default.CompanyCNPJ__c`.
 
 | Arquivos | Conteúdo | Resultado esperado na importação |
 |---|---|---|

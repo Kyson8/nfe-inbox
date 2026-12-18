@@ -43,4 +43,13 @@ public with sharing class NfeInvoiceReviewController {
             throw new AuraHandledException(e.getMessage());
         }
     }
+
+    @AuraEnabled
+    public static List<NfeOption> searchPurchaseOrders(Id invoiceId, String term) {
+        try {
+            return NfeInvoiceReviewService.searchPurchaseOrders(invoiceId, term);
+        } catch (Exception e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
 }

@@ -84,7 +84,7 @@ public with sharing class NfeInvoiceService {
             line.LineTotal__c = parsedItem.lineTotal;
             lineItems.add(line);
         }
-        insert lineItems;
+        insert as system lineItems;
 
         attachOriginalXml(invoice.Id, fileName, xmlContent);
 

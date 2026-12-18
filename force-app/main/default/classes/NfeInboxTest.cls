@@ -207,6 +207,16 @@ private class NfeInboxTest {
     }
 
     @IsTest
+    static void rejectsMissingOrWrongRecipient() {
+        String destination = '<dest><CNPJ>' + NfeXmlTestData.COMPANY_CNPJ + '</CNPJ></dest>';
+        assertParserError(validXml().replace(destination, ''), 'destinatário');
+        assertParserError(
+            validXml().replace(destination, '<dest><CNPJ>99999999000199</CNPJ></dest>'),
+            'outro destinatário'
+        );
+    }
+
+    @IsTest
     static void rejectsProtocolKeyMismatch() {
         String xml = NfeXmlTestData.buildXml(
             KEY_A, '1234', '10.00', '60.00', '60.00', KEY_B

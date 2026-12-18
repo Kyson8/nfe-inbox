@@ -241,6 +241,54 @@ private class NfeReviewTest {
     }
 
     @IsTest
+    static void purchaseOrderRepeatedCodeWithDifferentPricesIsFlagged() {
+        Id invoiceId = importValidInvoice();
+        Id supplierId = [SELECT Supplier__c FROM NfeInvoice__c WHERE Id = :invoiceId].Supplier__c;
+        PurchaseOrder__c order = createOrder(supplierId);
+        insert new List<PurchaseOrderItem__c>{
+            orderItem(order.Id, 'SKU-001', 1, 25),
+            orderItem(order.Id, 'SKU-001', 1, 30),
+            orderItem(order.Id, 'SKU-002', 10, 1)
+        };
+
+        NfeReviewResult review = NfeInvoiceReviewService.linkPurchaseOrder(invoiceId, order.Id);
+        System.assert(
+            review.purchaseOrderCheck.contains('Preços diferentes para o mesmo código: SKU-001')
+        );
+        System.assert(!review.purchaseOrderCheck.contains('Conferência conforme'));
+    }
+
+    @IsTest
+    static void purchaseOrderSearchFindsOrdersBeyondFirstPage() {
+        Id invoiceId = importValidInvoice();
+        Id supplierId = [SELECT Supplier__c FROM NfeInvoice__c WHERE Id = :invoiceId].Supplier__c;
+        List<PurchaseOrder__c> orders = new List<PurchaseOrder__c>();
+        for (Integer i = 0; i < 201; i++) {
+            orders.add(
+                new PurchaseOrder__c(
+                    Supplier__c = supplierId,
+                    Status__c = 'Open',
+                    OrderDate__c = Date.today(),
+                    TotalAmount__c = 10
+                )
+            );
+        }
+        insert orders;
+
+        NfeReviewResult review = NfeInvoiceReviewService.getReview(invoiceId);
+        System.assertEquals(200, review.purchaseOrderOptions.size());
+        System.assertEquals(true, review.purchaseOrderOptionsTruncated);
+        System.assertEquals(
+            50,
+            NfeInvoiceReviewService.searchPurchaseOrders(invoiceId, 'PC-').size()
+        );
+        System.assertEquals(
+            0,
+            NfeInvoiceReviewService.searchPurchaseOrders(invoiceId, 'ZZZ').size()
+        );
+    }
+
+    @IsTest
     static void rejectsOrderFromAnotherSupplier() {
         Id invoiceId = importValidInvoice();
         Account other = new Account(Name = 'Outro Fornecedor', CNPJ__c = '98765432000199');
@@ -574,6 +622,40 @@ private class NfeReviewTest {
             insertBlocked = true;
         }
         System.assert(insertBlocked, 'Item novo em nota aprovada não deve ser aceito.');
+    }
+
+    @IsTest
+    static void importedValuesCannotChangeBeforeApproval() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoiceItem__c item = [
+            SELECT Id, Description__c
+            FROM NfeInvoiceItem__c
+            WHERE Invoice__c = :invoiceId
+            LIMIT 1
+        ];
+        item.Description__c = 'Alterado antes da aprovação';
+
+        Boolean itemBlocked = false;
+        try {
+            update item;
+        } catch (DmlException e) {
+            itemBlocked = true;
+        }
+        System.assert(itemBlocked, 'Item importado não deve ser editável.');
+
+        NfeInvoice__c invoice = [
+            SELECT Id, ProductsTotal__c
+            FROM NfeInvoice__c
+            WHERE Id = :invoiceId
+        ];
+        invoice.ProductsTotal__c = 1;
+        Boolean totalBlocked = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            totalBlocked = true;
+        }
+        System.assert(totalBlocked, 'Total dos produtos não deve ser editável.');
     }
 
     @IsTest

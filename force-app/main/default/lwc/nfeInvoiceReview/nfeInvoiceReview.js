@@ -5,6 +5,7 @@ import startReview from '@salesforce/apex/NfeInvoiceReviewController.startReview
 import approveInvoice from '@salesforce/apex/NfeInvoiceReviewController.approveInvoice';
 import rejectInvoice from '@salesforce/apex/NfeInvoiceReviewController.rejectInvoice';
 import linkPurchaseOrder from '@salesforce/apex/NfeInvoiceReviewController.linkPurchaseOrder';
+import searchPurchaseOrders from '@salesforce/apex/NfeInvoiceReviewController.searchPurchaseOrders';
 
 export default class NfeInvoiceReview extends LightningElement {
     @api recordId;
@@ -16,6 +17,9 @@ export default class NfeInvoiceReview extends LightningElement {
     showRejectForm = false;
     rejectReason = '';
     selectedPurchaseOrderId = '';
+    orderSearchTerm = '';
+    orderSearchResults = null;
+    isSearchingOrders = false;
 
     connectedCallback() {
         this.loadReview();
@@ -50,6 +54,36 @@ export default class NfeInvoiceReview extends LightningElement {
                 this.review.purchaseOrderOptions &&
                 this.review.purchaseOrderOptions.length > 0
         );
+    }
+
+    get purchaseOrderOptions() {
+        if (this.orderSearchResults !== null) {
+            return this.orderSearchResults;
+        }
+        return this.review && this.review.purchaseOrderOptions
+            ? this.review.purchaseOrderOptions
+            : [];
+    }
+
+    get hasOrderSearch() {
+        return this.orderSearchResults !== null;
+    }
+
+    get orderSearchEmpty() {
+        return Boolean(this.orderSearchResults && this.orderSearchResults.length === 0);
+    }
+
+    get orderSearchDisabled() {
+        return (
+            this.isBusy ||
+            this.isSearchingOrders ||
+            !this.orderSearchTerm ||
+            this.orderSearchTerm.trim().length < 2
+        );
+    }
+
+    get orderSearchBusy() {
+        return this.isBusy || this.isSearchingOrders;
     }
 
     get linkOrderDisabled() {
@@ -136,6 +170,35 @@ export default class NfeInvoiceReview extends LightningElement {
 
     handleOrderChange(event) {
         this.selectedPurchaseOrderId = event.detail.value;
+    }
+
+    handleOrderSearchChange(event) {
+        this.orderSearchTerm = event.detail.value;
+    }
+
+    async handleOrderSearch() {
+        if (this.orderSearchDisabled) {
+            return;
+        }
+        this.isSearchingOrders = true;
+        this.errorMessage = '';
+        try {
+            this.orderSearchResults = await searchPurchaseOrders({
+                invoiceId: this.recordId,
+                term: this.orderSearchTerm
+            });
+            this.selectedPurchaseOrderId = '';
+        } catch (error) {
+            this.errorMessage = this.extractErrorMessage(error);
+        } finally {
+            this.isSearchingOrders = false;
+        }
+    }
+
+    handleClearOrderSearch() {
+        this.orderSearchTerm = '';
+        this.orderSearchResults = null;
+        this.selectedPurchaseOrderId = '';
     }
 
     async handleLinkOrder() {

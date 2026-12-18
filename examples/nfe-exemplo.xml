@@ -42,6 +42,10 @@
                 <IE>123456789012</IE>
                 <CRT>3</CRT>
             </emit>
+                <dest>
+                    <CNPJ>11222333000181</CNPJ>
+                    <xNome>Empresa Exemplo Ltda</xNome>
+                </dest>
             <det nItem="1">
                 <prod>
                     <cProd>SKU-001</cProd>

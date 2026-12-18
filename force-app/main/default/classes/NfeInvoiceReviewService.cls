@@ -91,6 +91,26 @@ public with sharing class NfeInvoiceReviewService {
         return getReview(invoiceId);
     }
 
+    public static List<NfeOption> searchPurchaseOrders(Id invoiceId, String term) {
+        NfeInvoice__c invoice = loadInvoice(invoiceId);
+        String searchTerm = String.isBlank(term) ? '' : term.trim();
+        if (searchTerm.length() < 2) {
+            return new List<NfeOption>();
+        }
+        String pattern = '%' + searchTerm + '%';
+        List<NfeOption> options = new List<NfeOption>();
+        for (PurchaseOrder__c order : [
+            SELECT Id, Name, TotalAmount__c
+            FROM PurchaseOrder__c
+            WHERE Supplier__c = :invoice.Supplier__c AND Name LIKE :pattern
+            ORDER BY Name
+            LIMIT 50
+        ]) {
+            options.add(toOrderOption(order));
+        }
+        return options;
+    }
+
     private static NfeInvoice__c loadInvoice(Id invoiceId) {
         return [
             SELECT
@@ -109,7 +129,6 @@ public with sharing class NfeInvoiceReviewService {
                 IssueDate__c,
                 XmlFileName__c,
                 PurchaseOrder__c,
-                PurchaseOrder__r.Name,
                 PurchaseOrderCheck__c,
                 ApprovedAt__c,
                 ApprovedBy__r.Name,
@@ -175,23 +194,22 @@ public with sharing class NfeInvoiceReviewService {
         result.differenceAmount = itemsSum - productsTotal;
 
         result.purchaseOrderId = invoice.PurchaseOrder__c;
-        result.purchaseOrderName = invoice.PurchaseOrder__r == null
-            ? null
-            : invoice.PurchaseOrder__r.Name;
         result.purchaseOrderCheck = invoice.PurchaseOrderCheck__c;
 
         List<NfeOption> orderOptions = new List<NfeOption>();
-        for (PurchaseOrder__c order : [
+        List<PurchaseOrder__c> orderRows = [
             SELECT Id, Name, TotalAmount__c
             FROM PurchaseOrder__c
             WHERE Supplier__c = :invoice.Supplier__c
             ORDER BY CreatedDate DESC
-            LIMIT 200
-        ]) {
-            NfeOption option = new NfeOption();
-            option.value = order.Id;
-            option.label = order.Name + ' — ' + formatMoneyBR(order.TotalAmount__c);
-            orderOptions.add(option);
+            LIMIT 201
+        ];
+        result.purchaseOrderOptionsTruncated = orderRows.size() > 200;
+        for (PurchaseOrder__c order : orderRows) {
+            if (orderOptions.size() == 200) {
+                break;
+            }
+            orderOptions.add(toOrderOption(order));
         }
         result.purchaseOrderOptions = orderOptions;
 
@@ -231,9 +249,17 @@ public with sharing class NfeInvoiceReviewService {
         return result;
     }
 
+    private static NfeOption toOrderOption(PurchaseOrder__c order) {
+        NfeOption option = new NfeOption();
+        option.value = order.Id;
+        option.label = order.Name + ' — ' + formatMoneyBR(order.TotalAmount__c);
+        return option;
+    }
+
     private static String compareWithPurchaseOrder(Id invoiceId, Id purchaseOrderId) {
         Map<String, Decimal> orderQtyByCode = new Map<String, Decimal>();
         Map<String, Decimal> orderPriceByCode = new Map<String, Decimal>();
+        Set<String> orderMixedPriceCodes = new Set<String>();
         for (PurchaseOrderItem__c item : [
             SELECT ProductCode__c, Quantity__c, UnitPrice__c
             FROM PurchaseOrderItem__c
@@ -250,13 +276,16 @@ public with sharing class NfeInvoiceReviewService {
                     ? orderQtyByCode.get(code) + qty
                     : qty
             );
-            if (!orderPriceByCode.containsKey(code) && item.UnitPrice__c != null) {
+            if (!orderPriceByCode.containsKey(code)) {
                 orderPriceByCode.put(code, item.UnitPrice__c);
+            } else if (orderPriceByCode.get(code) != item.UnitPrice__c) {
+                orderMixedPriceCodes.add(code);
             }
         }
 
         Map<String, Decimal> invoiceQtyByCode = new Map<String, Decimal>();
         Map<String, Decimal> invoicePriceByCode = new Map<String, Decimal>();
+        Set<String> invoiceMixedPriceCodes = new Set<String>();
         for (NfeInvoiceItem__c item : [
             SELECT ProductCode__c, Quantity__c, UnitPrice__c
             FROM NfeInvoiceItem__c
@@ -273,8 +302,10 @@ public with sharing class NfeInvoiceReviewService {
                     ? invoiceQtyByCode.get(code) + qty
                     : qty
             );
-            if (!invoicePriceByCode.containsKey(code) && item.UnitPrice__c != null) {
+            if (!invoicePriceByCode.containsKey(code)) {
                 invoicePriceByCode.put(code, item.UnitPrice__c);
+            } else if (invoicePriceByCode.get(code) != item.UnitPrice__c) {
+                invoiceMixedPriceCodes.add(code);
             }
         }
 
@@ -296,7 +327,12 @@ public with sharing class NfeInvoiceReviewService {
             }
             Decimal invoicePrice = invoicePriceByCode.get(code);
             Decimal orderPrice = orderPriceByCode.get(code);
-            if (invoicePrice != null && orderPrice != null) {
+            if (
+                invoiceMixedPriceCodes.contains(code) ||
+                orderMixedPriceCodes.contains(code)
+            ) {
+                issues.add('Preços diferentes para o mesmo código: ' + code);
+            } else if (invoicePrice != null && orderPrice != null) {
                 Boolean priceDiffers = orderPrice == 0
                     ? invoicePrice != 0
                     : absolute(((invoicePrice - orderPrice) / orderPrice) * 100) >

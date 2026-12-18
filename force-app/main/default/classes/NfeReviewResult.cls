@@ -36,11 +36,11 @@ public class NfeReviewResult {
     @AuraEnabled
     public String purchaseOrderId { get; set; }
     @AuraEnabled
-    public String purchaseOrderName { get; set; }
-    @AuraEnabled
     public String purchaseOrderCheck { get; set; }
     @AuraEnabled
     public List<NfeOption> purchaseOrderOptions { get; set; }
+    @AuraEnabled
+    public Boolean purchaseOrderOptionsTruncated { get; set; }
     @AuraEnabled
     public String approvalLevel { get; set; }
     @AuraEnabled
