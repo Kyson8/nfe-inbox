@@ -56,6 +56,10 @@ export default class NfeInvoiceReview extends LightningElement {
         return this.isBusy || !this.selectedPurchaseOrderId;
     }
 
+    get showReviewActions() {
+        return !this.showRejectForm;
+    }
+
     get purchaseOrderCheckClass() {
         if (!this.review || !this.review.purchaseOrderCheck) {
             return 'po-check';
