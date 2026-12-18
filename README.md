@@ -59,6 +59,10 @@ sf org open --target-org nfe-de --path lightning/n/Importar_NFe
 
 ![NF-e aprovada](docs/screenshots/03-aprovada.png)
 
+**Rejeitada.** O motivo é exibido na nota, que também fica bloqueada para edição.
+
+![NF-e rejeitada com motivo](docs/screenshots/04-rejeitada.png)
+
 **Reimportação.** A mesma chave de acesso não cria uma segunda nota; o app oferece abrir a nota existente.
 
 ![Reimportação detectada](docs/screenshots/05-reimportacao.png)
@@ -76,7 +80,7 @@ sf org open --target-org nfe-de --path lightning/n/Importar_NFe
 
 Para testar, crie um **Pedido de Compra** na aba própria, com o mesmo fornecedor e os itens. Na nota, escolha o pedido em **Conferência com pedido de compra** e clique em **Vincular e conferir**. Compras com frete, desconto ou quantidade diferentes do pedido aparecem detalhadas na mensagem.
 
-![Pedidos do mesmo fornecedor disponíveis para a nota](docs/screenshots/04-pedido.png)
+![Pedidos do mesmo fornecedor disponíveis para a nota](docs/screenshots/06-pedido.png)
 
 ### List views e painel
 
