@@ -10,9 +10,9 @@ public with sharing class NfeInvoiceReviewService {
 
     public static NfeReviewResult startReview(Id invoiceId) {
         NfeInvoice__c invoice = loadInvoice(invoiceId);
-        if (invoice.Status__c != 'Received') {
+        if (invoice.Status__c != 'Received' && invoice.Status__c != 'WithDivergence') {
             throw new NfeReviewException(
-                'Só é possível iniciar conferência de uma nota com status Recebida.'
+                'Só é possível iniciar conferência de uma nota Recebida ou Com divergência.'
             );
         }
         invoice.Status__c = 'UnderReview';
@@ -48,14 +48,8 @@ public with sharing class NfeInvoiceReviewService {
             throw new NfeReviewException('Informe o motivo da rejeição.');
         }
         NfeInvoice__c invoice = loadInvoice(invoiceId);
-        if (
-            invoice.Status__c != 'Received' &&
-            invoice.Status__c != 'UnderReview' &&
-            invoice.Status__c != 'WithDivergence'
-        ) {
-            throw new NfeReviewException(
-                'Só é possível rejeitar notas com status Recebida, Em conferência ou Com divergência.'
-            );
+        if (invoice.Status__c != 'UnderReview') {
+            throw new NfeReviewException('Inicie a conferência antes de rejeitar.');
         }
         invoice.Status__c = 'Rejected';
         invoice.RejectionReason__c = reason.trim();
@@ -206,21 +200,19 @@ public with sharing class NfeInvoiceReviewService {
         );
         result.needsDirectorApproval = needsDirector;
         result.approvalLevel = needsDirector ? 'Diretoria' : 'Gestão';
-        result.canStartReview = invoice.Status__c == 'Received';
+        result.canStartReview =
+            invoice.Status__c == 'Received' || invoice.Status__c == 'WithDivergence';
         result.canApprove =
             invoice.Status__c == 'UnderReview' &&
             String.isBlank(invoice.DivergenceReason__c) &&
             (!needsDirector || hasDirectorPermission);
-        result.canReject =
-            invoice.Status__c == 'Received' ||
-            invoice.Status__c == 'UnderReview' ||
-            invoice.Status__c == 'WithDivergence';
+        result.canReject = invoice.Status__c == 'UnderReview';
         result.canLinkPurchaseOrder =
             invoice.Status__c != 'Approved' && invoice.Status__c != 'Rejected';
 
         if (invoice.Status__c == 'WithDivergence') {
             result.approvalMessage =
-                'Nota com divergência de valores. Rejeite ou corrija a divergência antes de aprovar.';
+                'Nota com divergência de valores. Inicie a conferência para rejeitar ou corrija a divergência antes de aprovar.';
         } else if (needsDirector && !hasDirectorPermission) {
             result.approvalMessage =
                 'Valor acima de R$ 5.000,00: a aprovação exige a permissão da diretoria.';

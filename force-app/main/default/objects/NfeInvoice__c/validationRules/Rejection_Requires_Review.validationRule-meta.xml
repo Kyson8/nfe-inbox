@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Rejection_Requires_Review</fullName>
+    <active>true</active>
+    <description>Uma NF-e só pode ser rejeitada depois de entrar Em conferência.</description>
+    <errorConditionFormula>AND(OR(ISNEW(), ISCHANGED(Status__c)), ISPICKVAL(Status__c, "Rejected"), NOT(ISPICKVAL(PRIORVALUE(Status__c), "UnderReview")))</errorConditionFormula>
+    <errorMessage>Inicie a conferência antes de rejeitar esta NF-e.</errorMessage>
+</ValidationRule>

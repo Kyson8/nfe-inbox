@@ -87,7 +87,7 @@ private class NfeReviewTest {
         System.assertEquals(false, review.needsDirectorApproval);
         System.assertEquals(true, review.canStartReview);
         System.assertEquals(false, review.canApprove);
-        System.assertEquals(true, review.canReject);
+        System.assertEquals(false, review.canReject);
         System.assertEquals(true, review.canLinkPurchaseOrder);
         System.assertEquals(2, review.items.size());
         System.assertEquals(60.00, review.itemsTotal);
@@ -99,6 +99,7 @@ private class NfeReviewTest {
         System.assertEquals('Em conferência', review.statusLabel);
         System.assertEquals(false, review.canStartReview);
         System.assertEquals(true, review.canApprove);
+        System.assertEquals(true, review.canReject);
 
         review = NfeInvoiceReviewService.approveInvoice(invoiceId);
         System.assertEquals('Approved', review.status);
@@ -121,6 +122,15 @@ private class NfeReviewTest {
     @IsTest
     static void rejectRequiresReasonAndWorks() {
         Id invoiceId = importValidInvoice();
+
+        Boolean early = false;
+        try {
+            NfeInvoiceReviewService.rejectInvoice(invoiceId, 'Rejeitar sem iniciar');
+        } catch (NfeInvoiceReviewService.NfeReviewException e) {
+            early = true;
+        }
+        System.assert(early, 'Rejeitar antes de iniciar a conferência deve falhar.');
+        NfeInvoiceReviewService.startReview(invoiceId);
 
         Boolean thrown = false;
         try {
@@ -149,9 +159,9 @@ private class NfeReviewTest {
 
         NfeReviewResult review = NfeInvoiceReviewService.getReview(invoiceId);
         System.assertEquals('WithDivergence', review.status);
-        System.assertEquals(false, review.canStartReview);
+        System.assertEquals(true, review.canStartReview);
         System.assertEquals(false, review.canApprove);
-        System.assertEquals(true, review.canReject);
+        System.assertEquals(false, review.canReject);
         System.assertEquals(2.00, review.differenceAmount);
         System.assert(review.approvalMessage.contains('divergência'));
 
@@ -162,6 +172,17 @@ private class NfeReviewTest {
             thrown = true;
         }
         System.assert(thrown, 'Nota divergente não deve ser aprovada.');
+
+        review = NfeInvoiceReviewService.startReview(invoiceId);
+        System.assertEquals('UnderReview', review.status);
+        System.assertEquals(false, review.canApprove);
+        System.assertEquals(true, review.canReject);
+
+        review = NfeInvoiceReviewService.rejectInvoice(
+            invoiceId,
+            'Divergência de valores'
+        );
+        System.assertEquals('Rejected', review.status);
     }
 
     @IsTest
@@ -387,6 +408,7 @@ private class NfeReviewTest {
     @IsTest
     static void directEditCannotRejectWithoutReason() {
         Id invoiceId = importValidInvoice();
+        NfeInvoiceReviewService.startReview(invoiceId);
         NfeInvoice__c invoice = [SELECT Id, Status__c FROM NfeInvoice__c WHERE Id = :invoiceId];
         invoice.Status__c = 'Rejected';
 
@@ -397,6 +419,26 @@ private class NfeReviewTest {
             thrown = true;
         }
         System.assert(thrown, 'Rejeitar sem motivo deve ser bloqueado.');
+        System.assertEquals(
+            'UnderReview',
+            [SELECT Status__c FROM NfeInvoice__c WHERE Id = :invoiceId].Status__c
+        );
+    }
+
+    @IsTest
+    static void directEditCannotRejectBeforeReview() {
+        Id invoiceId = importValidInvoice();
+        NfeInvoice__c invoice = [SELECT Id, Status__c FROM NfeInvoice__c WHERE Id = :invoiceId];
+        invoice.Status__c = 'Rejected';
+        invoice.RejectionReason__c = 'Motivo informado';
+
+        Boolean thrown = false;
+        try {
+            update invoice;
+        } catch (DmlException e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'Editar direto para Rejeitada antes da conferência deve falhar.');
         System.assertEquals(
             'Received',
             [SELECT Status__c FROM NfeInvoice__c WHERE Id = :invoiceId].Status__c

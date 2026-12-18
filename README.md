@@ -55,9 +55,9 @@ O XML de exemplo é fictício. A lista das notas fica na aba **Notas Fiscais NF-
 
 ## Aprovação, alçada e pedido de compra
 
-- **Iniciar conferência** move a nota de Recebida para Em conferência.
+- **Iniciar conferência** está disponível para notas Recebidas ou Com divergência e move a nota para Em conferência.
 - **Aprovar** só funciona em Em conferência, sem divergência de valores.
-- **Rejeitar** exige motivo e vale para notas Recebidas, Em conferência ou Com divergência.
+- **Rejeitar** exige motivo e só aparece depois de iniciar a conferência.
 - Acima de R$ 5.000,00 a aprovação exige a custom permission `Nfe_Inbox_Diretoria` (permission set `Nfe_Inbox_Diretor`).
 - As mesmas regras são validadas no banco por validation rules — valem também para edição em massa, API e Data Loader.
 - A **conferência com pedido de compra** compara código do produto, quantidade e preço unitário (tolerância de 2%). Ela é um aviso amarelo: não altera o status nem bloqueia a aprovação.
@@ -88,7 +88,7 @@ Cobrem importação, idempotência, fornecedor, divergência, validação da cha
 anexo XML, aprovação, rejeição, alçada por valor, bloqueio de edição direta, comparação com pedido,
 painel, handler de e-mail e importação por usuário padrão com o permission set.
 
-Última execução local: **27 testes passando, 91% de cobertura**.
+Última execução local: **28 testes passando, 91% de cobertura**.
 
 ## Estrutura
 
